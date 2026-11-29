@@ -40,6 +40,9 @@
 ### Actual
 1. Completed all 5 planned steps, plus renamed `state_on`/`state_off` strings to `toggle_state_on`/`toggle_state_off` after `:app:lintDebug` flagged a private Compose resource collision.
 2. Added `MainViewModelTest` and `M0NavigationRobolectricTest` (including 1.3x font scale and expanded landscape width checks).
+3. Added `deploy` job in `.github/workflows/android-ci.yml` building and uploading `EndoLog-release-universal-apk` (with production secrets support + ephemeral CI keystore fallback).
+4. Upgraded KSP to `2.3.6` in `gradle/libs.versions.toml` to eliminate the `AWT-EventQueue-0` `FileDocumentManager` NPE log during `:core:data` and `:app` KSP tasks.
+5. Added `LazyColumn` `testTag`s in `PlaceholderScreens.kt` and updated `M0NavigationRobolectricTest.kt` to use `performScrollToNode`, `waitUntil` for async DataStore updates, and valid qualifier ordering `w840dp-h480dp-land`.
 
 ## 4. Test Cases
 | # | Test Case | Steps | Expected | Actual | Pass/Fail | Evidence |

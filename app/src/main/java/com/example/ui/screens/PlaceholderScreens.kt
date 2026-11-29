@@ -15,6 +15,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -58,6 +59,7 @@ fun HomePlaceholderScreen(
 
   AdaptiveScreenContainer(modifier = modifier) {
     LazyColumn(
+      modifier = Modifier.testTag("home_lazy_column"),
       contentPadding = PaddingValues(horizontal = spacing.screenHorizontal, vertical = 16.dp),
       verticalArrangement = Arrangement.spacedBy(spacing.itemGap),
     ) {
@@ -147,6 +149,7 @@ fun CheckInPlaceholderScreen(
 
   AdaptiveScreenContainer(modifier = modifier) {
     LazyColumn(
+      modifier = Modifier.testTag("checkin_lazy_column"),
       contentPadding = PaddingValues(horizontal = spacing.screenHorizontal, vertical = 16.dp),
       verticalArrangement = Arrangement.spacedBy(spacing.itemGap),
     ) {
@@ -228,6 +231,7 @@ fun TimelinePlaceholderScreen(
 
   AdaptiveScreenContainer(modifier = modifier) {
     LazyColumn(
+      modifier = Modifier.testTag("timeline_lazy_column"),
       contentPadding = PaddingValues(horizontal = spacing.screenHorizontal, vertical = 16.dp),
       verticalArrangement = Arrangement.spacedBy(spacing.itemGap),
     ) {
@@ -277,6 +281,7 @@ fun InsightsPlaceholderScreen(
 
   AdaptiveScreenContainer(modifier = modifier) {
     LazyColumn(
+      modifier = Modifier.testTag("insights_lazy_column"),
       contentPadding = PaddingValues(horizontal = spacing.screenHorizontal, vertical = 16.dp),
       verticalArrangement = Arrangement.spacedBy(spacing.itemGap),
     ) {
@@ -341,6 +346,7 @@ fun ExportPlaceholderScreen(
 
   AdaptiveScreenContainer(modifier = modifier) {
     LazyColumn(
+      modifier = Modifier.testTag("export_lazy_column"),
       contentPadding = PaddingValues(horizontal = spacing.screenHorizontal, vertical = 16.dp),
       verticalArrangement = Arrangement.spacedBy(spacing.itemGap),
     ) {
@@ -410,6 +416,7 @@ fun SettingsPlaceholderScreen(
 
   AdaptiveScreenContainer(modifier = modifier) {
     LazyColumn(
+      modifier = Modifier.testTag("settings_lazy_column"),
       contentPadding = PaddingValues(horizontal = spacing.screenHorizontal, vertical = 16.dp),
       verticalArrangement = Arrangement.spacedBy(spacing.itemGap),
     ) {
