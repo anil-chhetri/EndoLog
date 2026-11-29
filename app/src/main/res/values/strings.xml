@@ -12,16 +12,19 @@
     <string name="cd_navigate_back">Back</string>
     <string name="cd_flare_mode_icon">Flare Mode</string>
     <string name="cd_selected_check">Selected</string>
+    <string name="cd_lock_icon">EndoLog locked</string>
 
-    <!-- Build 0 / M0 Scaffolding labels -->
-    <string name="m0_scaffolding_badge">Build 0 · Scaffolding only</string>
-    <string name="m0_scaffolding_notice">This Build 0 shell verifies navigation, adaptive layout, font scaling, and Flare Mode tokens. Encrypted storage, onboarding, check-in, and export arrive in M1–M6.</string>
+    <!-- Build 1 / M1 labels -->
+    <string name="m1_build_badge">Build 1 · Privacy &amp; State Foundation</string>
+    <string name="m1_build_notice">Build 1 includes SQLCipher encrypted storage, 5-state onboarding, biometric/device lock (60s), encrypted SAF backup/restore, GDPR JSON/PDF export, and permanent delete. Daily check-ins arrive in Build 2 (M2).</string>
 
     <!-- Home -->
     <string name="home_title">EndoLog</string>
     <string name="home_last_logged_placeholder">Last logged: not yet started</string>
+    <string name="home_profile_state_title">Your Tracking Setup</string>
+    <string name="home_action_data_backup">Backup, Export &amp; Delete</string>
     <string name="home_today_card_title">Today</string>
-    <string name="home_today_card_body">Daily quick check-in will live here so you can log pain, locations, and function in under 60 seconds.</string>
+    <string name="home_today_card_body">Daily quick check-in arrives in M2 so you can log pain, locations, and function in under 60 seconds.</string>
     <string name="home_action_open_checkin">Open Check-In</string>
     <string name="home_action_export_prep">Open Export Prep</string>
     <string name="home_top_question_title">Top Question</string>
@@ -31,6 +34,60 @@
     <string name="home_flare_mode_subtitle">Low glare dark surfaces (#121212), larger targets, reduced density.</string>
     <string name="toggle_state_on">On</string>
     <string name="toggle_state_off">Off</string>
+
+    <!-- Onboarding (M1 T03) -->
+    <string name="onboarding_screen_bar_title">Set Up Your Log</string>
+    <string name="onboarding_title">How should EndoLog adapt to you?</string>
+    <string name="onboarding_subtitle">Everything stays encrypted on this device. Choose the option closest to your current situation — you can update it anytime.</string>
+    <string name="onboarding_fertility_title">Fertility &amp; preconception</string>
+    <string name="onboarding_hrt_label">Using HRT (hormone replacement)</string>
+    <string name="onboarding_suppression_label">Using hormone suppression therapy</string>
+    <string name="onboarding_goals_label">Top Goals (optional)</string>
+    <string name="onboarding_goals_hint">e.g. Reduce flare downtime, prepare for review</string>
+    <string name="onboarding_visibility_preview_title">What EndoLog will show</string>
+    <string name="onboarding_save_button">Save and Continue</string>
+
+    <!-- Biometric Lock (M1 T04) -->
+    <string name="lock_screen_title">EndoLog is locked</string>
+    <string name="lock_screen_body">Your health log stays private on this device. Unlock with your fingerprint, face, or device PIN.</string>
+    <string name="lock_screen_unlock_button">Unlock EndoLog</string>
+    <string name="lock_prompt_title">Unlock EndoLog</string>
+    <string name="lock_prompt_subtitle">Confirm your biometric or device screen lock to continue.</string>
+    <string name="biometric_not_enrolled_error">No screen lock or biometric is enrolled in Android Settings. Set a device PIN or biometric first.</string>
+    <string name="biometric_no_hardware_error">Biometric or device credential lock is unavailable on this device.</string>
+    <string name="biometric_unavailable_error">Unlock is temporarily unavailable on this device. Please try again.</string>
+
+    <!-- Backup, Restore, GDPR Export & Delete (M1 T05) -->
+    <string name="backup_screen_title">Backup, Export &amp; Delete</string>
+    <string name="backup_create_title">Encrypted Backup</string>
+    <string name="backup_create_warning">Your backup is encrypted with Argon2id + AES-256-GCM using a passphrase of at least 12 characters. We never store this passphrase — if you lose it, the backup cannot be recovered.</string>
+    <string name="backup_last_date_format">Last backup: %1$s</string>
+    <string name="backup_passphrase_label">Passphrase (min 12 characters)</string>
+    <string name="backup_confirm_passphrase_label">Confirm passphrase</string>
+    <string name="backup_create_button">Choose Folder &amp; Save Backup</string>
+    <string name="backup_restore_title">Restore Encrypted Backup</string>
+    <string name="backup_restore_body">Select an .endolog backup file and enter its passphrase. Wrong passphrases fail safely without altering current data.</string>
+    <string name="backup_restore_button">Select Backup to Restore</string>
+    <string name="backup_restore_dialog_title">Restore encrypted backup?</string>
+    <string name="backup_restore_dialog_warning">Restoring will replace current local records once your passphrase is verified.</string>
+    <string name="backup_restore_confirm_action">Verify &amp; Restore</string>
+    <string name="gdpr_export_title">Full Data Export (GDPR)</string>
+    <string name="gdpr_export_body">Save a complete machine-readable JSON archive or offline PDF summary to a folder you choose.</string>
+    <string name="gdpr_export_json_button">Export Full JSON</string>
+    <string name="gdpr_export_pdf_button">Export Full PDF Summary</string>
+    <string name="permanent_delete_title">Permanent Delete Everything</string>
+    <string name="permanent_delete_body">Irreversibly deletes the encrypted database, encrypted audio files, and Android Keystore encryption keys from this device.</string>
+    <string name="permanent_delete_button">Delete All Local Data</string>
+    <string name="permanent_delete_dialog_title">Permanently delete all data?</string>
+    <string name="permanent_delete_dialog_body">This erases the encrypted database, audio recordings, and encryption keys. Type DELETE below to confirm.</string>
+    <string name="permanent_delete_input_hint">Type DELETE</string>
+    <string name="permanent_delete_confirm_action">Permanently Delete</string>
+    <string name="dialog_cancel">Cancel</string>
+
+    <!-- DB Diagnostics (M1 T02) -->
+    <string name="db_diag_badge">Build 1 Debug · Remove before RC</string>
+    <string name="db_diag_title">Encrypted Database Diagnostics</string>
+    <string name="db_diag_insert_fixture_button">Insert Sample Encrypted Records</string>
 
     <!-- Check-In Placeholder -->
     <string name="checkin_title">Check-In for Today</string>
@@ -47,7 +104,7 @@
     <string name="timeline_title">Timeline</string>
     <string name="timeline_subtitle">Medical events, treatments, surgeries, scans, and optional life events appear chronologically here in M4.</string>
     <string name="timeline_empty_title">No timeline entries yet</string>
-    <string name="timeline_empty_body">Once M1–M4 are enabled, daily check-ins and management events will appear here without placeholder noise.</string>
+    <string name="timeline_empty_body">Once M2–M4 are enabled, daily check-ins and management events will appear here without placeholder noise.</string>
     <string name="timeline_action_export_prep">Preview Export Prep</string>
 
     <!-- Insights Placeholder -->
@@ -68,12 +125,21 @@
     <string name="export_outputs_body">One-Page Clinician Summary (Version A) and 90-Day Visual Timeline (Version B), generated offline with stripped PDF metadata and neutral filenames.</string>
     <string name="export_action_done">Close Export Prep</string>
 
-    <!-- Settings Placeholder -->
+    <!-- Settings -->
     <string name="settings_title">Settings</string>
     <string name="settings_appearance_title">Appearance</string>
+    <string name="settings_biometric_lock_title">App Lock (Biometric / Device PIN)</string>
+    <string name="settings_biometric_lock_subtitle">Locks automatically on launch and after 60 seconds in the background.</string>
+    <string name="settings_profile_title">Profile &amp; Cycle State</string>
+    <string name="settings_fertility_quick_label">Update fertility status (keeps existing treatments):</string>
+    <string name="settings_edit_profile_button">Edit Onboarding State &amp; Goals</string>
+    <string name="settings_data_controls_title">Encrypted Data Controls</string>
+    <string name="settings_data_controls_body">Create passphrase backups, export full GDPR JSON/PDF, or permanently wipe all local health data and keys.</string>
+    <string name="settings_open_data_backup_button">Open Backup, Export &amp; Delete</string>
+    <string name="settings_open_db_diag_button">DB Diagnostics (Debug)</string>
     <string name="settings_privacy_title">Privacy &amp; Safety Architecture</string>
-    <string name="settings_privacy_body">Offline-first in V1.1. No cloud sync, no ads, no analytics on clinical data. Encrypted SQLCipher storage, biometric lock (60s), encrypted passphrase backup, and permanent delete arrive in M1.</string>
+    <string name="settings_privacy_body">Offline-first in V1.1. SQLCipher AES-256 database with Android Keystore key management, FLAG_SECURE screen privacy, zero cloud sync, zero ads, and zero analytics on clinical data.</string>
     <string name="settings_emergency_title">Regional Emergency Guidance Config</string>
     <string name="settings_emergency_format">Default locale: %1$s (%2$s / %3$s) — configurable, pending clinical/legal sign-off before M2.</string>
-    <string name="settings_version_label">App version: %1$s (Build 0 · M0)</string>
+    <string name="settings_version_label">App version: %1$s (Build 1 · M1)</string>
 </resources>

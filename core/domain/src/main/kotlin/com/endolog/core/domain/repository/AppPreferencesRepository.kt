@@ -7,4 +7,12 @@ interface AppPreferencesRepository {
   val preferences: Flow<AppPreferences>
 
   suspend fun setFlareModeEnabled(enabled: Boolean)
+
+  suspend fun setOnboardingCompleted(completed: Boolean)
+
+  suspend fun setBiometricLockEnabled(enabled: Boolean)
+
+  suspend fun recordBackgroundTimestamp(timestampMillis: Long?)
+
+  suspend fun setLastBackupDateIso(dateIso: String?)
 }

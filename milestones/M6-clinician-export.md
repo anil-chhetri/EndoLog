@@ -3,6 +3,9 @@
 ## Goal
 A clean, structured, offline export a clinician can use in 10–15 min — with privacy before generation.
 
+## Pre-Coding Review Gate (Mandatory)
+- [ ] Review `docs/DATABASE-ER-DIAGRAM.md` across all clinical tables and redaction-sensitive columns (`sexualPain`, `fertilityStatus`, `mood`/`anxiety`, `freeTextNote`/`voice_notes`, `life_events`) before coding T26–T29.
+
 ## Tasks
 
 ### T26 — Export Prep + 5 Redaction Toggles + Snapshot

@@ -8,7 +8,7 @@
 Every task in tasks/TASK_BREAKDOWN.md and milestones/ follows this guide. The task tells you WHAT to build. This guide tells you HOW to build it so all developers stay in sync.
 
 Task workflow, always:
-1. Read work/ logs for Depends On tasks + your milestone file + this guide section for your area.
+1. Read work/ logs for Depends On tasks + your milestone file + this guide section for your area + `docs/DATABASE-ER-DIAGRAM.md` (mandatory for all tasks after M1).
 2. Copy work/TEMPLATE.md to work/Txx-*.md. Fill Dependency Read + Assumptions before coding.
 3. Build using the patterns in this guide. Reuse, do not duplicate.
 4. Test using Section 9. Log testcases with evidence in your work/ log.
@@ -156,7 +156,7 @@ sealed interface CheckInUiState {
 ## 6. Data layer: Room, SQLCipher, DataStore, Files
 
 ### 6.1 Entities and DAOs
-- Entities from spec 10.2 only. Do not add a field without a task + migration + work log entry.
+- Entities from spec 10.2 and `docs/DATABASE-ER-DIAGRAM.md` only. Review `docs/DATABASE-ER-DIAGRAM.md` before coding each milestone after M1. Do not add a field without a task + ER diagram update + migration + work log entry.
 - Dates: LocalDate / LocalDateTime, stored as ISO strings via TypeConverters. No server IDs in V1. No epoch millis as primary date.
 - DAO rules: One DAO per entity. Suspend for writes, Flow for reads. No raw SQL with string concatenation. Use @Query with named params.
 - Upsert by date for CheckIn: one CheckIn per date. Every save updates updatedAt. Never create duplicate rows for the same date.
@@ -221,7 +221,7 @@ sealed interface CheckInUiState {
 
 ## 10. Task workflow: following the guidelines of the task
 
-1. Read `work/INDEX.md` + `work/` logs for Depends On + milestone file + guide section.
+1. Read `work/INDEX.md` + `work/` logs for Depends On + milestone file + guide section + `docs/DATABASE-ER-DIAGRAM.md` (for all tasks/milestones after M1).
 2. Copy `work/TEMPLATE.md` to `work/Txx-*.md`. Fill Dependency Read + Assumptions before coding.
 3. Build, test, fill work/ log, update `work/INDEX.md`, open issues/ for any bugs or decisions.
 

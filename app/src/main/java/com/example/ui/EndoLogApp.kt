@@ -1,5 +1,7 @@
 package com.example.ui
 
+import android.content.Context
+import android.content.ContextWrapper
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -32,12 +34,19 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.fragment.app.FragmentActivity
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.ProcessLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -47,18 +56,30 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.endolog.core.domain.config.EmergencyGuidanceConfig
+import com.endolog.core.domain.model.FertilityStatus
+import com.endolog.core.domain.model.Profile
+import com.endolog.core.domain.state.VisibilityState
 import com.example.R
 import com.example.navigation.CheckInRoute
+import com.example.navigation.DataBackupRoute
+import com.example.navigation.DbDiagnosticsRoute
 import com.example.navigation.ExportRoute
 import com.example.navigation.HomeRoute
 import com.example.navigation.InsightsRoute
+import com.example.navigation.OnboardingRoute
 import com.example.navigation.SettingsRoute
 import com.example.navigation.TimelineRoute
+import com.example.security.BiometricCapability
+import com.example.security.BiometricLockHelper
 import com.example.ui.screens.CheckInPlaceholderScreen
+import com.example.ui.screens.DataBackupScreen
+import com.example.ui.screens.DbDiagnosticsScreen
 import com.example.ui.screens.ExportPlaceholderScreen
 import com.example.ui.screens.HomePlaceholderScreen
 import com.example.ui.screens.InsightsPlaceholderScreen
-import com.example.ui.screens.SettingsPlaceholderScreen
+import com.example.ui.screens.LockScreen
+import com.example.ui.screens.OnboardingScreen
+import com.example.ui.screens.SettingsScreen
 import com.example.ui.screens.TimelinePlaceholderScreen
 import com.example.ui.theme.EndoLogTheme
 
@@ -109,29 +130,84 @@ fun EndoLogApp(
   viewModel: MainViewModel = hiltViewModel(),
 ) {
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-  val isFlareMode = (uiState as? MainUiState.Loaded)?.isFlareModeEnabled ?: false
+  val loadedState = uiState as? MainUiState.Loaded
+  val isFlareMode = loadedState?.isFlareModeEnabled ?: false
+  val isLocked = loadedState?.isLocked ?: false
+  val hasCompletedOnboarding = loadedState?.hasCompletedOnboarding ?: false
   val emergencyConfig =
-    (uiState as? MainUiState.Loaded)?.emergencyGuidanceConfig
-      ?: EmergencyGuidanceConfig.ukDefault()
+    loadedState?.emergencyGuidanceConfig ?: EmergencyGuidanceConfig.ukDefault()
+  val context = LocalContext.current
+
+  DisposableEffect(viewModel) {
+    val observer =
+      object : DefaultLifecycleObserver {
+        override fun onStop(owner: LifecycleOwner) {
+          viewModel.onAppBackgrounded()
+        }
+
+        override fun onStart(owner: LifecycleOwner) {
+          viewModel.onAppForegrounded()
+        }
+      }
+    val processLifecycle = ProcessLifecycleOwner.get().lifecycle
+    processLifecycle.addObserver(observer)
+    onDispose {
+      processLifecycle.removeObserver(observer)
+    }
+  }
 
   EndoLogTheme(flareMode = isFlareMode) {
+    if (isLocked) {
+      LockScreen(
+        statusMessage = loadedState?.lockStatusMessage,
+        onUnlockClick = {
+          triggerUnlockPrompt(
+            context = context,
+            onSuccess = viewModel::onUnlockSucceeded,
+            onFailure = viewModel::onUnlockError,
+          )
+        },
+      )
+      return@EndoLogTheme
+    }
+
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = backStackEntry?.destination
+
+    LaunchedEffect(loadedState, hasCompletedOnboarding) {
+      if (loadedState != null && !hasCompletedOnboarding &&
+        currentDestination?.hasRoute<OnboardingRoute>() != true
+      ) {
+        navController.navigate(OnboardingRoute) {
+          popUpTo(navController.graph.findStartDestination().id) {
+            inclusive = true
+          }
+          launchSingleTop = true
+        }
+      }
+    }
+
+    val isOnboarding = currentDestination?.hasRoute<OnboardingRoute>() == true
     val isTopLevel =
-      currentDestination == null ||
-        currentDestination.hasRoute<HomeRoute>() ||
-        currentDestination.hasRoute<CheckInRoute>() ||
-        currentDestination.hasRoute<TimelineRoute>() ||
-        currentDestination.hasRoute<InsightsRoute>()
+      !isOnboarding && (
+        currentDestination == null ||
+          currentDestination.hasRoute<HomeRoute>() ||
+          currentDestination.hasRoute<CheckInRoute>() ||
+          currentDestination.hasRoute<TimelineRoute>() ||
+          currentDestination.hasRoute<InsightsRoute>()
+      )
 
     val topBarTitle =
       when {
+        isOnboarding -> stringResource(R.string.onboarding_screen_bar_title)
         currentDestination?.hasRoute<CheckInRoute>() == true -> stringResource(R.string.checkin_title)
         currentDestination?.hasRoute<TimelineRoute>() == true -> stringResource(R.string.timeline_title)
         currentDestination?.hasRoute<InsightsRoute>() == true -> stringResource(R.string.insights_title)
         currentDestination?.hasRoute<ExportRoute>() == true -> stringResource(R.string.export_title)
         currentDestination?.hasRoute<SettingsRoute>() == true -> stringResource(R.string.settings_title)
+        currentDestination?.hasRoute<DataBackupRoute>() == true -> stringResource(R.string.backup_screen_title)
+        currentDestination?.hasRoute<DbDiagnosticsRoute>() == true -> stringResource(R.string.db_diag_title)
         else -> stringResource(R.string.home_title)
       }
 
@@ -150,7 +226,7 @@ fun EndoLogApp(
             )
           },
           navigationIcon = {
-            if (!isTopLevel) {
+            if (!isTopLevel && (!isOnboarding || hasCompletedOnboarding)) {
               IconButton(
                 onClick = { navController.popBackStack() },
                 modifier =
@@ -243,14 +319,75 @@ fun EndoLogApp(
           EndoLogNavHost(
             navController = navController,
             isFlareModeEnabled = isFlareMode,
+            isBiometricLockEnabled = loadedState?.isBiometricLockEnabled ?: false,
+            lockStatusMessage = loadedState?.lockStatusMessage,
+            profile = loadedState?.profile,
+            visibilityState = loadedState?.visibilityState,
             emergencyGuidanceConfig = emergencyConfig,
             onToggleFlareMode = viewModel::onToggleFlareMode,
+            onToggleBiometricLock = { enabled ->
+              if (enabled) {
+                when (BiometricLockHelper.checkCapability(context)) {
+                  BiometricCapability.Available -> viewModel.onToggleBiometricLock(true)
+                  BiometricCapability.NotEnrolled ->
+                    viewModel.onBiometricHardwareUnavailable(
+                      context.getString(R.string.biometric_not_enrolled_error),
+                    )
+                  BiometricCapability.NoHardware ->
+                    viewModel.onBiometricHardwareUnavailable(
+                      context.getString(R.string.biometric_no_hardware_error),
+                    )
+                  BiometricCapability.TemporarilyUnavailable ->
+                    viewModel.onBiometricHardwareUnavailable(
+                      context.getString(R.string.biometric_unavailable_error),
+                    )
+                }
+              } else {
+                viewModel.onToggleBiometricLock(false)
+              }
+            },
+            onUpdateFertilityStatus = viewModel::onUpdateFertilityStatus,
           )
         }
       }
     }
   }
 }
+
+private fun triggerUnlockPrompt(
+  context: Context,
+  onSuccess: () -> Unit,
+  onFailure: (String) -> Unit,
+) {
+  val activity = context.findFragmentActivity()
+  if (activity == null) {
+    onFailure(context.getString(R.string.biometric_unavailable_error))
+    return
+  }
+  when (BiometricLockHelper.checkCapability(context)) {
+    BiometricCapability.Available ->
+      BiometricLockHelper.authenticate(
+        activity = activity,
+        title = context.getString(R.string.lock_prompt_title),
+        subtitle = context.getString(R.string.lock_prompt_subtitle),
+        onSuccess = onSuccess,
+        onFailure = onFailure,
+      )
+    BiometricCapability.NotEnrolled ->
+      onFailure(context.getString(R.string.biometric_not_enrolled_error))
+    BiometricCapability.NoHardware ->
+      onFailure(context.getString(R.string.biometric_no_hardware_error))
+    BiometricCapability.TemporarilyUnavailable ->
+      onFailure(context.getString(R.string.biometric_unavailable_error))
+  }
+}
+
+private tailrec fun Context.findFragmentActivity(): FragmentActivity? =
+  when (this) {
+    is FragmentActivity -> this
+    is ContextWrapper -> baseContext.findFragmentActivity()
+    else -> null
+  }
 
 private fun navigateToTopLevel(
   navController: NavHostController,
@@ -269,19 +406,51 @@ private fun navigateToTopLevel(
 private fun EndoLogNavHost(
   navController: NavHostController,
   isFlareModeEnabled: Boolean,
+  isBiometricLockEnabled: Boolean,
+  lockStatusMessage: String?,
+  profile: Profile?,
+  visibilityState: VisibilityState?,
   emergencyGuidanceConfig: EmergencyGuidanceConfig,
   onToggleFlareMode: (Boolean) -> Unit,
+  onToggleBiometricLock: (Boolean) -> Unit,
+  onUpdateFertilityStatus: (FertilityStatus) -> Unit,
 ) {
   NavHost(
     navController = navController,
     startDestination = HomeRoute,
   ) {
+    composable<OnboardingRoute> {
+      val onboardingViewModel: OnboardingViewModel = hiltViewModel()
+      val onboardingState by onboardingViewModel.uiState.collectAsStateWithLifecycle()
+      OnboardingScreen(
+        uiState = onboardingState,
+        onSelectPreset = onboardingViewModel::selectPreset,
+        onSelectFertilityStatus = onboardingViewModel::selectFertilityStatus,
+        onSetOnHrt = onboardingViewModel::setOnHrt,
+        onSetSuppressionTherapy = onboardingViewModel::setSuppressionTherapy,
+        onTopGoalsChanged = onboardingViewModel::updateTopGoalsText,
+        onSaveClick = {
+          onboardingViewModel.saveOnboarding {
+            navController.navigate(HomeRoute) {
+              popUpTo(navController.graph.findStartDestination().id) {
+                inclusive = true
+              }
+              launchSingleTop = true
+            }
+          }
+        },
+      )
+    }
+
     composable<HomeRoute> {
       HomePlaceholderScreen(
         isFlareModeEnabled = isFlareModeEnabled,
+        profile = profile,
+        visibilityState = visibilityState,
         onToggleFlareMode = onToggleFlareMode,
         onOpenCheckIn = { navigateToTopLevel(navController, CheckInRoute) },
         onOpenExportPrep = { navController.navigate(ExportRoute) },
+        onOpenDataBackup = { navController.navigate(DataBackupRoute) },
       )
     }
 
@@ -308,10 +477,54 @@ private fun EndoLogNavHost(
     }
 
     composable<SettingsRoute> {
-      SettingsPlaceholderScreen(
+      SettingsScreen(
         isFlareModeEnabled = isFlareModeEnabled,
+        isBiometricLockEnabled = isBiometricLockEnabled,
+        lockMessage = lockStatusMessage,
+        profile = profile,
+        visibilityState = visibilityState,
         emergencyGuidanceConfig = emergencyGuidanceConfig,
         onToggleFlareMode = onToggleFlareMode,
+        onToggleBiometricLock = onToggleBiometricLock,
+        onUpdateFertilityStatus = onUpdateFertilityStatus,
+        onOpenOnboarding = { navController.navigate(OnboardingRoute) },
+        onOpenDataBackup = { navController.navigate(DataBackupRoute) },
+        onOpenDbDiagnostics = { navController.navigate(DbDiagnosticsRoute) },
+      )
+    }
+
+    composable<DataBackupRoute> {
+      val backupViewModel: DataAndBackupViewModel = hiltViewModel()
+      val backupState by backupViewModel.uiState.collectAsStateWithLifecycle()
+      DataBackupScreen(
+        uiState = backupState,
+        onCreateBackup = backupViewModel::createEncryptedBackup,
+        onRestoreFilePicked = backupViewModel::onRestoreFileSelected,
+        onConfirmRestore = backupViewModel::confirmRestoreEncryptedBackup,
+        onDismissRestore = backupViewModel::dismissRestoreDialog,
+        onExportGdprJson = backupViewModel::exportFullGdprJson,
+        onExportGdprPdf = backupViewModel::exportFullGdprPdf,
+        onOpenPermanentDelete = backupViewModel::openPermanentDeleteDialog,
+        onDismissPermanentDelete = backupViewModel::dismissPermanentDeleteDialog,
+        onConfirmPermanentDelete = { typed ->
+          backupViewModel.confirmPermanentDelete(typed) {
+            navController.navigate(OnboardingRoute) {
+              popUpTo(navController.graph.findStartDestination().id) {
+                inclusive = true
+              }
+              launchSingleTop = true
+            }
+          }
+        },
+      )
+    }
+
+    composable<DbDiagnosticsRoute> {
+      val diagViewModel: DataAndBackupViewModel = hiltViewModel()
+      val diagState by diagViewModel.uiState.collectAsStateWithLifecycle()
+      DbDiagnosticsScreen(
+        uiState = diagState,
+        onInsertSampleFixture = diagViewModel::insertVerificationFixture,
       )
     }
   }

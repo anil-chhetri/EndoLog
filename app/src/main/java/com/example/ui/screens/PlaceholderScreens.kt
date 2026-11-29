@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.MaterialTheme
@@ -19,8 +18,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.endolog.core.domain.config.EmergencyGuidanceConfig
-import com.example.BuildConfig
+import com.endolog.core.domain.model.Profile
+import com.endolog.core.domain.state.VisibilityState
 import com.example.R
 import com.example.ui.components.EndoLogCard
 import com.example.ui.components.EndoLogFlareToggleRow
@@ -50,9 +49,12 @@ private fun AdaptiveScreenContainer(
 @Composable
 fun HomePlaceholderScreen(
   isFlareModeEnabled: Boolean,
+  profile: Profile?,
+  visibilityState: VisibilityState?,
   onToggleFlareMode: (Boolean) -> Unit,
   onOpenCheckIn: () -> Unit,
   onOpenExportPrep: () -> Unit,
+  onOpenDataBackup: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
   val spacing = LocalEndoLogSpacing.current
@@ -65,12 +67,47 @@ fun HomePlaceholderScreen(
     ) {
       item(key = "home_status") {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-          EndoLogStatusPill(text = stringResource(R.string.m0_scaffolding_badge))
+          EndoLogStatusPill(text = stringResource(R.string.m1_build_badge))
           Text(
             text = stringResource(R.string.home_last_logged_placeholder),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
           )
+        }
+      }
+
+      if (profile != null && visibilityState != null) {
+        item(key = "home_profile_state_card") {
+          EndoLogCard {
+            Text(
+              text = stringResource(R.string.home_profile_state_title),
+              style = MaterialTheme.typography.titleMedium,
+            )
+            Text(
+              text =
+                buildString {
+                  append(presetTitle(profile.onboardingStatePreset))
+                  append(" · Fertility: ")
+                  append(fertilityStatusLabel(profile.fertilityStatus))
+                  if (!visibilityState.showBleedingTracking) {
+                    append("\nBleeding prompts hidden")
+                  } else if (!visibilityState.showCycleLengthPrompts) {
+                    append("\nCycle length prompts hidden")
+                  }
+                  if (visibilityState.shouldPauseSuppressionPrompts) {
+                    append("\nSuppression prompts paused while trying (treatments preserved)")
+                  }
+                },
+              style = MaterialTheme.typography.bodyLarge,
+              color = MaterialTheme.colorScheme.onSurfaceVariant,
+              modifier = Modifier.testTag("home_profile_state_summary"),
+            )
+            EndoLogSecondaryButton(
+              text = stringResource(R.string.home_action_data_backup),
+              onClick = onOpenDataBackup,
+              tag = "home_open_data_backup_button",
+            )
+          }
         }
       }
 
@@ -130,7 +167,7 @@ fun HomePlaceholderScreen(
       item(key = "home_scaffolding_notice") {
         EndoLogCard {
           Text(
-            text = stringResource(R.string.m0_scaffolding_notice),
+            text = stringResource(R.string.m1_build_notice),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
           )
@@ -155,7 +192,7 @@ fun CheckInPlaceholderScreen(
     ) {
       item(key = "checkin_header") {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-          EndoLogStatusPill(text = stringResource(R.string.m0_scaffolding_badge))
+          EndoLogStatusPill(text = stringResource(R.string.m1_build_badge))
           Text(
             text = stringResource(R.string.checkin_title),
             style = MaterialTheme.typography.headlineSmall,
@@ -237,7 +274,7 @@ fun TimelinePlaceholderScreen(
     ) {
       item(key = "timeline_header") {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-          EndoLogStatusPill(text = stringResource(R.string.m0_scaffolding_badge))
+          EndoLogStatusPill(text = stringResource(R.string.m1_build_badge))
           Text(
             text = stringResource(R.string.timeline_title),
             style = MaterialTheme.typography.headlineSmall,
@@ -287,7 +324,7 @@ fun InsightsPlaceholderScreen(
     ) {
       item(key = "insights_header") {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-          EndoLogStatusPill(text = stringResource(R.string.m0_scaffolding_badge))
+          EndoLogStatusPill(text = stringResource(R.string.m1_build_badge))
           Text(
             text = stringResource(R.string.insights_title),
             style = MaterialTheme.typography.headlineSmall,
@@ -352,7 +389,7 @@ fun ExportPlaceholderScreen(
     ) {
       item(key = "export_header") {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-          EndoLogStatusPill(text = stringResource(R.string.m0_scaffolding_badge))
+          EndoLogStatusPill(text = stringResource(R.string.m1_build_badge))
           Text(
             text = stringResource(R.string.export_title),
             style = MaterialTheme.typography.headlineSmall,
@@ -405,83 +442,6 @@ fun ExportPlaceholderScreen(
   }
 }
 
-@Composable
-fun SettingsPlaceholderScreen(
-  isFlareModeEnabled: Boolean,
-  emergencyGuidanceConfig: EmergencyGuidanceConfig,
-  onToggleFlareMode: (Boolean) -> Unit,
-  modifier: Modifier = Modifier,
-) {
-  val spacing = LocalEndoLogSpacing.current
-
-  AdaptiveScreenContainer(modifier = modifier) {
-    LazyColumn(
-      modifier = Modifier.testTag("settings_lazy_column"),
-      contentPadding = PaddingValues(horizontal = spacing.screenHorizontal, vertical = 16.dp),
-      verticalArrangement = Arrangement.spacedBy(spacing.itemGap),
-    ) {
-      item(key = "settings_appearance_label") {
-        Text(
-          text = stringResource(R.string.settings_appearance_title),
-          style = MaterialTheme.typography.titleMedium,
-          color = MaterialTheme.colorScheme.onBackground,
-        )
-      }
-
-      item(key = "settings_flare_toggle") {
-        EndoLogFlareToggleRow(
-          checked = isFlareModeEnabled,
-          onCheckedChange = onToggleFlareMode,
-          tag = "settings_flare_mode_switch",
-        )
-      }
-
-      item(key = "settings_privacy") {
-        EndoLogCard {
-          Text(
-            text = stringResource(R.string.settings_privacy_title),
-            style = MaterialTheme.typography.titleMedium,
-          )
-          Text(
-            text = stringResource(R.string.settings_privacy_body),
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-          )
-        }
-      }
-
-      item(key = "settings_emergency") {
-        EndoLogCard {
-          Text(
-            text = stringResource(R.string.settings_emergency_title),
-            style = MaterialTheme.typography.titleMedium,
-          )
-          Text(
-            text =
-              stringResource(
-                R.string.settings_emergency_format,
-                emergencyGuidanceConfig.regionCode,
-                emergencyGuidanceConfig.urgentAdviceNumber,
-                emergencyGuidanceConfig.emergencyNumber,
-              ),
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-          )
-        }
-      }
-
-      item(key = "settings_version") {
-        Text(
-          text = stringResource(R.string.settings_version_label, BuildConfig.VERSION_NAME),
-          style = MaterialTheme.typography.bodySmall,
-          color = MaterialTheme.colorScheme.onSurfaceVariant,
-          modifier = Modifier.padding(top = 8.dp),
-        )
-      }
-    }
-  }
-}
-
 @Preview(showBackground = true, name = "Home - Light")
 @Composable
 private fun HomePlaceholderLightPreview() {
@@ -489,9 +449,12 @@ private fun HomePlaceholderLightPreview() {
     Surface(color = MaterialTheme.colorScheme.background) {
       HomePlaceholderScreen(
         isFlareModeEnabled = false,
+        profile = null,
+        visibilityState = null,
         onToggleFlareMode = {},
         onOpenCheckIn = {},
         onOpenExportPrep = {},
+        onOpenDataBackup = {},
       )
     }
   }
@@ -504,24 +467,12 @@ private fun HomePlaceholderFlarePreview() {
     Surface(color = MaterialTheme.colorScheme.background) {
       HomePlaceholderScreen(
         isFlareModeEnabled = true,
+        profile = null,
+        visibilityState = null,
         onToggleFlareMode = {},
         onOpenCheckIn = {},
         onOpenExportPrep = {},
-      )
-    }
-  }
-}
-
-@Preview(showBackground = true, fontScale = 1.3f, name = "Home - 1.3x Font")
-@Composable
-private fun HomePlaceholderFontScalePreview() {
-  EndoLogTheme(flareMode = false) {
-    Surface(color = MaterialTheme.colorScheme.background) {
-      HomePlaceholderScreen(
-        isFlareModeEnabled = false,
-        onToggleFlareMode = {},
-        onOpenCheckIn = {},
-        onOpenExportPrep = {},
+        onOpenDataBackup = {},
       )
     }
   }

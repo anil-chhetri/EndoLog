@@ -7,6 +7,9 @@ import kotlinx.serialization.Serializable
  * Pass primitive IDs or ISO date strings only; never pass clinical payloads across routes.
  */
 @Serializable
+data object OnboardingRoute
+
+@Serializable
 data object HomeRoute
 
 @Serializable
@@ -23,3 +26,9 @@ data object ExportRoute
 
 @Serializable
 data object SettingsRoute
+
+@Serializable
+data object DataBackupRoute
+
+@Serializable
+data object DbDiagnosticsRoute

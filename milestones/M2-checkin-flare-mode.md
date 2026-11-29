@@ -3,6 +3,9 @@
 ## Goal
 Check-in in <60s, bad day in <3 taps, never lose partial data, red flags caught without blocking save.
 
+## Pre-Coding Review Gate (Mandatory)
+- [ ] Review `docs/DATABASE-ER-DIAGRAM.md` (`check_ins`, `profiles`, `top_questions`) before coding T07–T11, confirming unique `date` index upsert-by-date, nullable Tier 1A/1B columns, and `redFlagTriggered` / `redFlagDismissedAt` audit fields.
+
 ## Tasks in detail
 
 ### T07 — Flare Mode Theme + Accessibility Baseline

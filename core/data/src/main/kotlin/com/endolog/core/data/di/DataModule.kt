@@ -5,10 +5,20 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.preferencesDataStoreFile
+import com.endolog.core.data.backup.SafBackupAndExportRepository
+import com.endolog.core.data.db.DatabaseOpenHelperFactoryProvider
+import com.endolog.core.data.db.SqlCipherOpenHelperFactoryProvider
 import com.endolog.core.data.log.AndroidAppLogger
 import com.endolog.core.data.preferences.DataStoreAppPreferencesRepository
+import com.endolog.core.data.repository.RoomClinicalDataRepository
+import com.endolog.core.data.repository.RoomProfileRepository
+import com.endolog.core.data.security.AndroidKeyStoreMasterCipher
+import com.endolog.core.data.security.MasterKeyCipher
 import com.endolog.core.domain.log.AppLogger
 import com.endolog.core.domain.repository.AppPreferencesRepository
+import com.endolog.core.domain.repository.BackupAndDataControlRepository
+import com.endolog.core.domain.repository.ClinicalDataRepository
+import com.endolog.core.domain.repository.ProfileRepository
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
@@ -30,6 +40,41 @@ abstract class DataBindingsModule {
   abstract fun bindAppPreferencesRepository(
     impl: DataStoreAppPreferencesRepository,
   ): AppPreferencesRepository
+
+  @Binds
+  @Singleton
+  abstract fun bindProfileRepository(
+    impl: RoomProfileRepository,
+  ): ProfileRepository
+
+  @Binds
+  @Singleton
+  abstract fun bindClinicalDataRepository(
+    impl: RoomClinicalDataRepository,
+  ): ClinicalDataRepository
+
+  @Binds
+  @Singleton
+  abstract fun bindBackupAndDataControlRepository(
+    impl: SafBackupAndExportRepository,
+  ): BackupAndDataControlRepository
+}
+
+@Module
+@InstallIn(SingletonComponent::class)
+abstract class SecurityDataBindingsModule {
+
+  @Binds
+  @Singleton
+  abstract fun bindMasterKeyCipher(
+    impl: AndroidKeyStoreMasterCipher,
+  ): MasterKeyCipher
+
+  @Binds
+  @Singleton
+  abstract fun bindDatabaseOpenHelperFactoryProvider(
+    impl: SqlCipherOpenHelperFactoryProvider,
+  ): DatabaseOpenHelperFactoryProvider
 }
 
 @Module

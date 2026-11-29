@@ -3,6 +3,9 @@
 ## Goal
 Hands-free + open-ended capture without breaking privacy or blocking check-in.
 
+## Pre-Coding Review Gate (Mandatory)
+- [ ] Review `docs/DATABASE-ER-DIAGRAM.md` (`voice_notes`, `custom_questions`, `custom_answers`, `top_questions`, `check_ins` Tier 2 columns) before coding T12–T15, verifying FK cascade rules and encrypted audio path invariants.
+
 ## Tasks
 
 ### T12 — Voice Notes + Transcription

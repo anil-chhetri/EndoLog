@@ -3,6 +3,9 @@
 ## Goal
 Honest, deterministic signals a user can discuss with a clinician — never a diagnosis, never causation.
 
+## Pre-Coding Review Gate (Mandatory)
+- [ ] Review `docs/DATABASE-ER-DIAGRAM.md` (`check_ins`, `treatments`, `side_effect_events`, `surgeries`, `comorbidities`) before coding T22–T25, verifying ISO-8601 date fields and pre-surgery baseline columns.
+
 ## Tasks
 
 ### T22 — Baseline + Flare Detection + Recovery

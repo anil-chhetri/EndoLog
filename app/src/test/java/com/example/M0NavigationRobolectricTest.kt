@@ -4,30 +4,58 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
+import dagger.hilt.android.testing.HiltAndroidRule
+import dagger.hilt.android.testing.HiltAndroidTest
+import dagger.hilt.android.testing.HiltTestApplication
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
+@HiltAndroidTest
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [36])
+@Config(sdk = [36], application = HiltTestApplication::class)
 class M0NavigationRobolectricTest {
 
-  @get:Rule
+  @get:Rule(order = 0)
+  val hiltRule = HiltAndroidRule(this)
+
+  @get:Rule(order = 1)
   val composeTestRule = createAndroidComposeRule<MainActivity>()
 
-  @Test
-  fun launch_shouldDisplayHomeAndNavigateAllTabsAndSubScreensWithoutCrash() {
-    composeTestRule.waitForIdle()
+  @Before
+  fun setUp() {
+    hiltRule.inject()
+  }
 
-    // Home screen visible on launch
+  private fun completeInitialOnboarding() {
+    composeTestRule.waitUntil(timeoutMillis = 5_000) {
+      composeTestRule.onAllNodesWithTag("onboarding_preset_standard_cyclic").fetchSemanticsNodes().isNotEmpty()
+    }
+    composeTestRule.onNodeWithTag("onboarding_preset_standard_cyclic").performClick()
+    composeTestRule.waitForIdle()
+    composeTestRule.onNodeWithTag("onboarding_lazy_column").performScrollToNode(hasTestTag("onboarding_save_button"))
+    composeTestRule.onNodeWithTag("onboarding_save_button").performScrollTo().performClick()
+    composeTestRule.waitUntil(timeoutMillis = 5_000) {
+      composeTestRule.onAllNodesWithText("Today").fetchSemanticsNodes().isNotEmpty()
+    }
+  }
+
+  @Test
+  fun launch_shouldOnboardAndNavigateAllTabsAndSubScreensWithoutCrash() {
+    composeTestRule.waitForIdle()
+    completeInitialOnboarding()
+
+    // Home screen visible after onboarding
     composeTestRule.onNodeWithText("Today").assertIsDisplayed()
     composeTestRule.onNodeWithTag("home_lazy_column").performScrollToNode(hasTestTag("home_open_checkin_button"))
     composeTestRule.onNodeWithTag("home_open_checkin_button").performScrollTo().assertIsDisplayed()
@@ -81,6 +109,7 @@ class M0NavigationRobolectricTest {
   @Config(qualifiers = "w840dp-h480dp-land")
   fun landscapeAndExpandedWidth_shouldRenderNavigationRailAndHomeContent() {
     composeTestRule.waitForIdle()
+    completeInitialOnboarding()
     composeTestRule.onNodeWithTag("nav_home_tab").assertIsDisplayed()
     composeTestRule.onNodeWithTag("home_lazy_column").performScrollToNode(hasTestTag("home_open_checkin_button"))
     composeTestRule.onNodeWithTag("home_open_checkin_button").performScrollTo().assertIsDisplayed()
@@ -88,8 +117,9 @@ class M0NavigationRobolectricTest {
 
   @Test
   @Config(fontScale = 1.3f)
-  fun largeFontScale130Percent_shouldDisplayHomeAndPrimaryActionsWithoutCrash() {
+  fun largeFontScale130Percent_shouldDisplayOnboardingAndHomeWithoutCrash() {
     composeTestRule.waitForIdle()
+    completeInitialOnboarding()
     composeTestRule.onNodeWithText("Today").assertIsDisplayed()
     composeTestRule.onNodeWithTag("home_lazy_column").performScrollToNode(hasTestTag("home_open_checkin_button"))
     composeTestRule.onNodeWithTag("home_open_checkin_button").performScrollTo().assertIsDisplayed()

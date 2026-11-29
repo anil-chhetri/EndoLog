@@ -12,7 +12,7 @@
 - **Links:** Milestone: `milestones/Mx-*.md` | Task spec: `tasks/TASK_BREAKDOWN.md` | Issues: `issues/ISSUE-*.md`
 
 ## 1. Dependency Read (BEFORE coding — mandatory)
-- **Logs read:** [ ] work/Tyy-*.md (list every Depends On log you read) | [ ] milestones/Mx-*.md | [ ] tasks/TASK_BREAKDOWN.md
+- **Logs read:** [ ] work/Tyy-*.md (list every Depends On log you read) | [ ] milestones/Mx-*.md | [ ] tasks/TASK_BREAKDOWN.md | [ ] docs/DATABASE-ER-DIAGRAM.md (mandatory after M1)
 - **What I learned from previous logs (3–5 bullets):**
   - Previous assumption that affects me:
   - API / pattern / token I must reuse:

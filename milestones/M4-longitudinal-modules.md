@@ -3,6 +3,9 @@
 ## Goal
 All long-term data in one place, with honest adherence denominators and a single Timeline.
 
+## Pre-Coding Review Gate (Mandatory)
+- [ ] Review `docs/DATABASE-ER-DIAGRAM.md` (`treatments`, `treatment_dose_events`, `side_effect_events`, `medication_doses`, `surgeries`, `scan_reviews`, `care_team_members`, `physio_logs`, `comorbidities`, `life_events`, `profiles`) before coding T16–T21.
+
 ## Tasks
 
 ### T16 — Treatment Log + Adherence + Side Effects

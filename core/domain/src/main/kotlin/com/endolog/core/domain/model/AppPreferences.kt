@@ -7,4 +7,12 @@ package com.endolog.core.domain.model
 data class AppPreferences(
   val isFlareModeEnabled: Boolean = false,
   val hasCompletedOnboarding: Boolean = false,
-)
+  val isBiometricLockEnabled: Boolean = false,
+  val biometricLockTimeoutSeconds: Long = DEFAULT_LOCK_TIMEOUT_SECONDS,
+  val lastBackgroundedAtMillis: Long? = null,
+  val lastBackupDateIso: String? = null,
+) {
+  companion object {
+    const val DEFAULT_LOCK_TIMEOUT_SECONDS = 60L
+  }
+}

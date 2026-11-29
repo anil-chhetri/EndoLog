@@ -3,6 +3,9 @@
 ## Goal
 Prove V1 answers the 3 success questions in real use, including missed days and flare days.
 
+## Pre-Coding Review Gate (Mandatory)
+- [ ] Review `docs/DATABASE-ER-DIAGRAM.md` before coding any M7 fixes or validation instrumentation, ensuring backward-compatible Room migrations with zero data loss for beta users.
+
 ## Task
 
 ### T30 — 90-Day Validation + Beta Feedback Loop

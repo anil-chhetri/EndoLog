@@ -70,5 +70,21 @@ class M0DomainGuardrailsTest {
     override suspend fun setFlareModeEnabled(enabled: Boolean) {
       state.value = state.value.copy(isFlareModeEnabled = enabled)
     }
+
+    override suspend fun setOnboardingCompleted(completed: Boolean) {
+      state.value = state.value.copy(hasCompletedOnboarding = completed)
+    }
+
+    override suspend fun setBiometricLockEnabled(enabled: Boolean) {
+      state.value = state.value.copy(isBiometricLockEnabled = enabled)
+    }
+
+    override suspend fun recordBackgroundTimestamp(timestampMillis: Long?) {
+      state.value = state.value.copy(lastBackgroundedAtMillis = timestampMillis)
+    }
+
+    override suspend fun setLastBackupDateIso(dateIso: String?) {
+      state.value = state.value.copy(lastBackupDateIso = dateIso)
+    }
   }
 }

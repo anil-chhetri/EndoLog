@@ -14,8 +14,9 @@ No task starts cold. Every task inherits assumptions, decisions, and tech debt f
 1. Open `work/INDEX.md` — find your task's row, check Status + Depends On.
 2. Read the log(s) for every task in **Depends On** — at minimum the last 2 completed logs.
 3. Read `milestones/Mx-*.md` for your milestone — check Goal, User Test Pack, and Exit Gate.
-4. Copy `work/TEMPLATE.md` → `work/Txx-*.md` if not already created. Fill **Dependency Read** + **Assumptions** *before* you write code.
-5. If a previous assumption is now proven wrong, do NOT silently fix it — log it in your log under `Assumption Change` and, if it affects users, open an issue in `issues/`.
+4. **Before coding any milestone after M1 (M2–M7):** Review `docs/DATABASE-ER-DIAGRAM.md` to verify table relationships, column names, cascade rules, and redaction boundaries; update the ER diagram and add a Room `Migration` if schema changes are required.
+5. Copy `work/TEMPLATE.md` → `work/Txx-*.md` if not already created. Fill **Dependency Read** + **Assumptions** *before* you write code.
+6. If a previous assumption is now proven wrong, do NOT silently fix it — log it in your log under `Assumption Change` and, if it affects users, open an issue in `issues/`.
 
 **After finishing a task (20 min):**
 1. Fill your `work/Txx-*.md` fully: Assumptions (confirmed / changed / new), Plan (what you actually did vs planned), Test Cases (pass/fail + evidence).
@@ -59,7 +60,7 @@ Each milestone file contains: Goal, Features in detail, What is NOT in this buil
 ```
 EndoLog/
 ├── README.md                 ← this file — workflow
-├── docs/                     ← Developer, UX/UI, and Security guides
+├── docs/                     ← Developer, UX/UI, Security guides & DATABASE-ER-DIAGRAM.md
 ├── tasks/TASK_BREAKDOWN.md   ← master: 31 tasks, dependencies, acceptance
 ├── milestones/M0..M7-*.md   ← per-milestone detail + User Test Pack
 ├── work/
