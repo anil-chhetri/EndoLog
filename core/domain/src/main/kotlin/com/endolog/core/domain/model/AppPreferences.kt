@@ -1,0 +1,10 @@
+package com.endolog.core.domain.model
+
+/**
+ * Non-clinical (Class C) application preferences only.
+ * Never store Class A/B clinical data, check-ins, treatments, or Top Question text here.
+ */
+data class AppPreferences(
+  val isFlareModeEnabled: Boolean = false,
+  val hasCompletedOnboarding: Boolean = false,
+)

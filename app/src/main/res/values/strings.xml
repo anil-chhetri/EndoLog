@@ -1,0 +1,79 @@
+<resources>
+    <string name="app_name">EndoLog</string>
+
+    <!-- Navigation labels -->
+    <string name="nav_home">Home</string>
+    <string name="nav_checkin">Check-In</string>
+    <string name="nav_timeline">Timeline</string>
+    <string name="nav_insights">Insights</string>
+
+    <!-- Content descriptions -->
+    <string name="cd_open_settings">Open settings</string>
+    <string name="cd_navigate_back">Back</string>
+    <string name="cd_flare_mode_icon">Flare Mode</string>
+    <string name="cd_selected_check">Selected</string>
+
+    <!-- Build 0 / M0 Scaffolding labels -->
+    <string name="m0_scaffolding_badge">Build 0 · Scaffolding only</string>
+    <string name="m0_scaffolding_notice">This Build 0 shell verifies navigation, adaptive layout, font scaling, and Flare Mode tokens. Encrypted storage, onboarding, check-in, and export arrive in M1–M6.</string>
+
+    <!-- Home -->
+    <string name="home_title">EndoLog</string>
+    <string name="home_last_logged_placeholder">Last logged: not yet started</string>
+    <string name="home_today_card_title">Today</string>
+    <string name="home_today_card_body">Daily quick check-in will live here so you can log pain, locations, and function in under 60 seconds.</string>
+    <string name="home_action_open_checkin">Open Check-In</string>
+    <string name="home_action_export_prep">Open Export Prep</string>
+    <string name="home_top_question_title">Top Question</string>
+    <string name="home_top_question_empty">No top question set</string>
+    <string name="home_top_question_helper">Keep one active question ready for your next review (coming in M3).</string>
+    <string name="home_flare_mode_title">Flare Mode</string>
+    <string name="home_flare_mode_subtitle">Low glare dark surfaces (#121212), larger targets, reduced density.</string>
+    <string name="toggle_state_on">On</string>
+    <string name="toggle_state_off">Off</string>
+
+    <!-- Check-In Placeholder -->
+    <string name="checkin_title">Check-In for Today</string>
+    <string name="checkin_subtitle">Tier 1A quick-log, partial saves, Same as yesterday, and Log a bad day arrive in M2.</string>
+    <string name="checkin_card_tier1a_title">Tier 1A Quick-Log (M2)</string>
+    <string name="checkin_card_tier1a_body">Overall Pain (0–10), Top Pain Locations, Function Impact, and Good Day Yes/No.</string>
+    <string name="checkin_card_tier1b_title">Tier 1B Detail Cards (M2)</string>
+    <string name="checkin_card_tier1b_body">State-aware bleeding, pain quality and pattern, fatigue, GI &amp; bladder, sleep, and optional mood.</string>
+    <string name="checkin_card_tier2_title">Tier 2 Capture (M3)</string>
+    <string name="checkin_card_tier2_body">Offline-first voice notes, rotating prompt, user-confirmed tags, and 1–3 custom pinned questions.</string>
+    <string name="checkin_action_back_home">Back to Home</string>
+
+    <!-- Timeline Placeholder -->
+    <string name="timeline_title">Timeline</string>
+    <string name="timeline_subtitle">Medical events, treatments, surgeries, scans, and optional life events appear chronologically here in M4.</string>
+    <string name="timeline_empty_title">No timeline entries yet</string>
+    <string name="timeline_empty_body">Once M1–M4 are enabled, daily check-ins and management events will appear here without placeholder noise.</string>
+    <string name="timeline_action_export_prep">Preview Export Prep</string>
+
+    <!-- Insights Placeholder -->
+    <string name="insights_title">Insights</string>
+    <string name="insights_subtitle">Deterministic patterns for discussion with your clinician — never diagnosis or causation (M5).</string>
+    <string name="insights_baseline_title">Baseline</string>
+    <string name="insights_baseline_empty">Not enough good days yet</string>
+    <string name="insights_baseline_body">Personal baseline uses a rolling 30-day average of at least 5 Good Days. Never fabricated.</string>
+    <string name="insights_signals_title">Planned Signals (M5)</string>
+    <string name="insights_signals_body">Flare detection &amp; recovery, treatment 30 vs 30–90 day comparison with sample sizes, recurrence watch, and trigger co-occurrence.</string>
+
+    <!-- Export Prep Placeholder -->
+    <string name="export_title">Export Prep</string>
+    <string name="export_subtitle">Granular privacy controls before generating offline clinician PDFs (M6).</string>
+    <string name="export_toggles_title">5 Redaction Categories (M6)</string>
+    <string name="export_toggles_body">Include sexual pain or intimacy logs · Include fertility goals and status · Include mood and anxiety entries · Include free text notes and voice transcripts · Include life events.</string>
+    <string name="export_outputs_title">Clinician Outputs</string>
+    <string name="export_outputs_body">One-Page Clinician Summary (Version A) and 90-Day Visual Timeline (Version B), generated offline with stripped PDF metadata and neutral filenames.</string>
+    <string name="export_action_done">Close Export Prep</string>
+
+    <!-- Settings Placeholder -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_appearance_title">Appearance</string>
+    <string name="settings_privacy_title">Privacy &amp; Safety Architecture</string>
+    <string name="settings_privacy_body">Offline-first in V1.1. No cloud sync, no ads, no analytics on clinical data. Encrypted SQLCipher storage, biometric lock (60s), encrypted passphrase backup, and permanent delete arrive in M1.</string>
+    <string name="settings_emergency_title">Regional Emergency Guidance Config</string>
+    <string name="settings_emergency_format">Default locale: %1$s (%2$s / %3$s) — configurable, pending clinical/legal sign-off before M2.</string>
+    <string name="settings_version_label">App version: %1$s (Build 0 · M0)</string>
+</resources>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="warm_paper_background">#FFFAF7F2</color>
+    <color name="deep_muted_teal">#FF0F6B5E</color>
+    <color name="warm_clay">#FFC26A4A</color>
+    <color name="flare_background">#FF121212</color>
+    <color name="flare_surface">#FF1E1E1E</color>
+</resources>

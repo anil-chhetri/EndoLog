@@ -1,0 +1,6 @@
+{
+  "name": "EndoLog",
+  "description": "Private, offline-first endometriosis symptom, treatment, and clinician-review companion.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,72 @@
+name: EndoLog Android CI & APK Build
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+    branches: ["**"]
+  workflow_dispatch:
+
+jobs:
+  verify-and-build-apk:
+    name: Security Checks, Unit Tests, Lint & Debug APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Gradle 9.3.1
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.3.1"
+
+      - name: Security & Privacy Static Scan
+        run: |
+          set -e
+          echo "Checking for unauthorized clinical logging..."
+          if grep -rnE "Log\.(d|i|w|e|v)\(.*(pain|bleeding|mood|fertility|transcript|topQuestion)" app/src core/ --include="*.kt"; then
+            echo "ERROR: Potential clinical data in Log call!"
+            exit 1
+          fi
+          echo "Checking for println in Kotlin sources..."
+          if grep -rn "println(" app/src/main core/*/src/main --include="*.kt"; then
+            echo "ERROR: println() found in production source!"
+            exit 1
+          fi
+          echo "Checking for disallowed permissions in AndroidManifest..."
+          if grep -rnE "INTERNET|ACCESS_FINE_LOCATION|READ_CONTACTS|READ_EXTERNAL_STORAGE|WRITE_EXTERNAL_STORAGE" app/src/main/AndroidManifest.xml; then
+            echo "ERROR: Disallowed permission found in AndroidManifest.xml!"
+            exit 1
+          fi
+
+      - name: Check No Unauthorized Network Dependencies
+        run: gradle checkNoUnauthorizedNetworkDependencies --no-daemon
+
+      - name: Run Pure Domain Unit Tests (:core:domain)
+        run: gradle :core:domain:test --no-daemon
+
+      - name: Run Data Layer Unit Tests (:core:data)
+        run: gradle :core:data:testDebugUnitTest --no-daemon
+
+      - name: Run App Unit & Robolectric Tests (:app)
+        run: gradle :app:testDebugUnitTest --no-daemon
+
+      - name: Run Android Lint (:app)
+        run: gradle :app:lintDebug --no-daemon
+
+      - name: Build Debug APK
+        run: gradle :app:assembleDebug --no-daemon
+
+      - name: Upload Debug APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: EndoLog-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
