@@ -1,26 +1,33 @@
 package com.example.di
 
 import com.endolog.core.domain.lock.AppLockTimeoutEvaluator
+import com.endolog.core.domain.redflag.RedFlagEvaluator
 import com.endolog.core.domain.repository.AppPreferencesRepository
 import com.endolog.core.domain.repository.BackupAndDataControlRepository
 import com.endolog.core.domain.repository.ClinicalDataRepository
 import com.endolog.core.domain.repository.ProfileRepository
 import com.endolog.core.domain.state.StateResolver
+import com.endolog.core.domain.usecase.ApplySameAsYesterdayUseCase
 import com.endolog.core.domain.usecase.CompleteOnboardingUseCase
 import com.endolog.core.domain.usecase.CreateEncryptedBackupUseCase
+import com.endolog.core.domain.usecase.DismissRedFlagPromptUseCase
 import com.endolog.core.domain.usecase.EvaluateAppLockUseCase
 import com.endolog.core.domain.usecase.ExportFullGdprDataUseCase
 import com.endolog.core.domain.usecase.ObserveAppPreferencesUseCase
+import com.endolog.core.domain.usecase.ObserveCheckInByDateUseCase
 import com.endolog.core.domain.usecase.ObserveDatabaseDiagnosticsUseCase
+import com.endolog.core.domain.usecase.ObserveMostRecentCheckInUseCase
 import com.endolog.core.domain.usecase.ObserveProfileUseCase
 import com.endolog.core.domain.usecase.ObserveTreatmentsUseCase
 import com.endolog.core.domain.usecase.ObserveVisibilityStateUseCase
 import com.endolog.core.domain.usecase.PermanentDeleteAllDataUseCase
 import com.endolog.core.domain.usecase.RecordBackgroundTimestampUseCase
 import com.endolog.core.domain.usecase.RestoreEncryptedBackupUseCase
+import com.endolog.core.domain.usecase.SaveCheckInAndEvaluateRedFlagsUseCase
 import com.endolog.core.domain.usecase.SeedM1VerificationFixtureUseCase
 import com.endolog.core.domain.usecase.SetBiometricLockUseCase
 import com.endolog.core.domain.usecase.SetFlareModeUseCase
+import com.endolog.core.domain.usecase.StartFlareBadDayCheckInUseCase
 import com.endolog.core.domain.usecase.UpdateFertilityStatusUseCase
 import dagger.Module
 import dagger.Provides
@@ -128,4 +135,46 @@ object DomainModule {
   fun providePermanentDeleteAllDataUseCase(
     repository: BackupAndDataControlRepository,
   ): PermanentDeleteAllDataUseCase = PermanentDeleteAllDataUseCase(repository)
+
+  @Provides
+  @Singleton
+  fun provideRedFlagEvaluator(): RedFlagEvaluator = RedFlagEvaluator()
+
+  @Provides
+  fun provideObserveCheckInByDateUseCase(
+    repository: ClinicalDataRepository,
+  ): ObserveCheckInByDateUseCase = ObserveCheckInByDateUseCase(repository)
+
+  @Provides
+  fun provideObserveMostRecentCheckInUseCase(
+    repository: ClinicalDataRepository,
+  ): ObserveMostRecentCheckInUseCase = ObserveMostRecentCheckInUseCase(repository)
+
+  @Provides
+  fun provideSaveCheckInAndEvaluateRedFlagsUseCase(
+    repository: ClinicalDataRepository,
+    redFlagEvaluator: RedFlagEvaluator,
+    clock: Clock,
+  ): SaveCheckInAndEvaluateRedFlagsUseCase =
+    SaveCheckInAndEvaluateRedFlagsUseCase(repository, redFlagEvaluator, clock)
+
+  @Provides
+  fun provideApplySameAsYesterdayUseCase(
+    repository: ClinicalDataRepository,
+    saveUseCase: SaveCheckInAndEvaluateRedFlagsUseCase,
+    clock: Clock,
+  ): ApplySameAsYesterdayUseCase = ApplySameAsYesterdayUseCase(repository, saveUseCase, clock)
+
+  @Provides
+  fun provideStartFlareBadDayCheckInUseCase(
+    repository: ClinicalDataRepository,
+    saveUseCase: SaveCheckInAndEvaluateRedFlagsUseCase,
+    clock: Clock,
+  ): StartFlareBadDayCheckInUseCase = StartFlareBadDayCheckInUseCase(repository, saveUseCase, clock)
+
+  @Provides
+  fun provideDismissRedFlagPromptUseCase(
+    repository: ClinicalDataRepository,
+    clock: Clock,
+  ): DismissRedFlagPromptUseCase = DismissRedFlagPromptUseCase(repository, clock)
 }

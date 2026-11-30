@@ -1,0 +1,704 @@
+package com.example.ui.screens
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import com.endolog.core.domain.checkin.CheckInOptions
+import com.endolog.core.domain.model.BleedingLevel
+import com.endolog.core.domain.model.CheckInSource
+import com.endolog.core.domain.model.FunctionImpact
+import com.endolog.core.domain.model.PainPattern
+import com.example.R
+import com.example.ui.CheckInUiState
+import com.example.ui.Tier1BSection
+import com.example.ui.components.EndoLogCard
+import com.example.ui.components.EndoLogChip
+import com.example.ui.components.EndoLogExpandableCard
+import com.example.ui.components.EndoLogFlareSuggestionBanner
+import com.example.ui.components.EndoLogScaleSelector
+import com.example.ui.components.EndoLogSecondaryButton
+import com.example.ui.components.EndoLogStatusPill
+import com.example.ui.theme.EndoLogTheme
+import com.example.ui.theme.LocalEndoLogSpacing
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun CheckInScreen(
+  uiState: CheckInUiState,
+  onSelectOverallPain: (Int) -> Unit,
+  onTogglePainLocation: (String) -> Unit,
+  onSelectFunctionImpact: (FunctionImpact) -> Unit,
+  onSelectGoodDay: (Boolean) -> Unit,
+  onSameAsYesterday: () -> Unit,
+  onLogBadDay: () -> Unit,
+  onToggleSection: (Tier1BSection) -> Unit,
+  onTogglePainQuality: (String) -> Unit,
+  onSelectPainPattern: (PainPattern) -> Unit,
+  onSelectFatigue: (Int) -> Unit,
+  onSelectBrainFog: (Boolean) -> Unit,
+  onSelectBleeding: (BleedingLevel) -> Unit,
+  onToggleGiSymptom: (String) -> Unit,
+  onToggleBladderSymptom: (String) -> Unit,
+  onSelectSleepQuality: (Int) -> Unit,
+  onSelectMood: (Int) -> Unit,
+  onSelectAnxiety: (Int) -> Unit,
+  onSelectSexualPain: (Int) -> Unit,
+  onToggleRedFlagSymptom: (
+    suddenOnsetPain: Boolean?,
+    faintingOrLossOfConsciousness: Boolean?,
+    fever: Boolean?,
+    inabilityToPassUrineOrStool: Boolean?,
+    dizziness: Boolean?,
+    positivePregnancyTest: Boolean?,
+  ) -> Unit,
+  onEnableFlareMode: () -> Unit,
+  onDismissFlareSuggestion: () -> Unit,
+  onDismissRedFlagPrompt: () -> Unit,
+  onBackHome: () -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  val spacing = LocalEndoLogSpacing.current
+  val checkIn = uiState.todayCheckIn
+  val dateFormatted = uiState.todayDate.format(DateTimeFormatter.ofPattern("EEE d MMM yyyy"))
+
+  uiState.activeRedFlagAssessment?.let { assessment ->
+    RedFlagSafetyDialog(
+      assessment = assessment,
+      config = uiState.emergencyGuidanceConfig,
+      onDismiss = onDismissRedFlagPrompt,
+    )
+  }
+
+  AdaptiveScreenContainer(modifier = modifier) {
+    LazyColumn(
+      modifier = Modifier.testTag("checkin_lazy_column"),
+      contentPadding = PaddingValues(horizontal = spacing.screenHorizontal, vertical = 16.dp),
+      verticalArrangement = Arrangement.spacedBy(spacing.itemGap),
+    ) {
+      item(key = "checkin_header") {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+          Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+          ) {
+            when {
+              checkIn == null ->
+                EndoLogStatusPill(
+                  text = stringResource(R.string.checkin_status_not_started),
+                  modifier = Modifier.testTag("checkin_status_pill"),
+                )
+              checkIn.isPartial ->
+                EndoLogStatusPill(
+                  text = stringResource(R.string.checkin_status_partial),
+                  isPartial = true,
+                  modifier = Modifier.testTag("checkin_status_pill"),
+                )
+              else ->
+                EndoLogStatusPill(
+                  text = stringResource(R.string.checkin_status_saved),
+                  isSaved = true,
+                  modifier = Modifier.testTag("checkin_status_pill"),
+                )
+            }
+
+            if (checkIn?.source == CheckInSource.FLARE_QUICK) {
+              EndoLogStatusPill(
+                text = "Bad-day quick start",
+                modifier = Modifier.testTag("checkin_source_pill"),
+              )
+            } else if (checkIn?.source == CheckInSource.SAME_AS_YESTERDAY) {
+              EndoLogStatusPill(
+                text = "Copied yesterday",
+                modifier = Modifier.testTag("checkin_source_pill"),
+              )
+            }
+          }
+
+          Text(
+            text = dateFormatted,
+            style = MaterialTheme.typography.headlineSmall,
+            color = MaterialTheme.colorScheme.onBackground,
+          )
+          Text(
+            text = "${uiState.lastLoggedLabel} · ${stringResource(R.string.checkin_autosave_helper)}",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.testTag("checkin_last_logged_label"),
+          )
+        }
+      }
+
+      if (uiState.shouldSuggestFlareMode) {
+        item(key = "checkin_flare_suggestion") {
+          EndoLogFlareSuggestionBanner(
+            onEnableFlareMode = onEnableFlareMode,
+            onDismissSuggestion = onDismissFlareSuggestion,
+          )
+        }
+      }
+
+      item(key = "checkin_quick_actions") {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+          Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+          ) {
+            EndoLogSecondaryButton(
+              text = stringResource(R.string.checkin_same_as_yesterday),
+              onClick = onSameAsYesterday,
+              enabled = uiState.hasYesterdayCheckIn,
+              tag = "checkin_same_as_yesterday_button",
+              modifier = Modifier.weight(1f),
+            )
+            EndoLogSecondaryButton(
+              text = stringResource(R.string.home_action_log_bad_day),
+              onClick = onLogBadDay,
+              tag = "checkin_log_bad_day_button",
+              modifier = Modifier.weight(1f),
+            )
+          }
+          if (!uiState.feedbackBannerMessage.isNullOrBlank()) {
+            Text(
+              text = uiState.feedbackBannerMessage,
+              style = MaterialTheme.typography.bodySmall,
+              color = MaterialTheme.colorScheme.primary,
+              modifier = Modifier.testTag("checkin_feedback_banner"),
+            )
+          }
+        }
+      }
+
+      // Tier 1A Quick-Log (< 60s)
+      item(key = "checkin_tier1a_pain") {
+        EndoLogCard(modifier = Modifier.testTag("checkin_tier1a_section")) {
+          EndoLogScaleSelector(
+            title = stringResource(R.string.checkin_label_overall_pain),
+            selectedValue = checkIn?.overallPain,
+            onSelect = onSelectOverallPain,
+            tagPrefix = "checkin_pain",
+            lowLabel = "0 No pain",
+            highLabel = "10 Worst imaginable",
+          )
+        }
+      }
+
+      item(key = "checkin_tier1a_locations") {
+        EndoLogCard {
+          Text(
+            text = stringResource(R.string.checkin_label_top_pain_locations),
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+          )
+          FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+          ) {
+            CheckInOptions.PAIN_LOCATIONS.forEach { location ->
+              val selected = checkIn?.painLocations?.contains(location) == true
+              EndoLogChip(
+                label = location,
+                selected = selected,
+                onClick = { onTogglePainLocation(location) },
+                tag = "checkin_location_${location.toTagSuffix()}",
+              )
+            }
+          }
+        }
+      }
+
+      item(key = "checkin_tier1a_function") {
+        EndoLogCard {
+          Text(
+            text = stringResource(R.string.checkin_label_function_impact),
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+          )
+          FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+          ) {
+            FunctionImpact.entries.forEach { impact ->
+              EndoLogChip(
+                label = functionImpactLabel(impact),
+                selected = checkIn?.functionImpact == impact,
+                onClick = { onSelectFunctionImpact(impact) },
+                tag = "checkin_function_${impact.name.lowercase()}",
+              )
+            }
+          }
+        }
+      }
+
+      item(key = "checkin_tier1a_good_day") {
+        EndoLogCard {
+          Text(
+            text = stringResource(R.string.checkin_label_good_day),
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+          )
+          Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+          ) {
+            EndoLogChip(
+              label = stringResource(R.string.checkin_yes),
+              selected = checkIn?.goodDay == true,
+              onClick = { onSelectGoodDay(true) },
+              tag = "checkin_good_day_yes",
+              modifier = Modifier.weight(1f).defaultMinSize(minHeight = 48.dp).minimumInteractiveComponentSize(),
+            )
+            EndoLogChip(
+              label = stringResource(R.string.checkin_no),
+              selected = checkIn?.goodDay == false,
+              onClick = { onSelectGoodDay(false) },
+              tag = "checkin_good_day_no",
+              modifier = Modifier.weight(1f).defaultMinSize(minHeight = 48.dp).minimumInteractiveComponentSize(),
+            )
+          }
+        }
+      }
+
+      // Red-Flag Urgent Symptom Check (accessible for both NORMAL and FLARE_QUICK without blocking save)
+      item(key = "checkin_urgent_safety_check") {
+        val rf = uiState.redFlagSymptoms
+        val rfSummary =
+          if (rf.hasAny()) {
+            "Symptoms marked — check-in saved"
+          } else {
+            null
+          }
+        EndoLogExpandableCard(
+          title = stringResource(R.string.checkin_safety_section_title),
+          summary = rfSummary,
+          expanded = Tier1BSection.SAFETY_CHECK in uiState.expandedSections,
+          onToggleExpand = { onToggleSection(Tier1BSection.SAFETY_CHECK) },
+          headerTag = "tier1b_header_safety_check",
+        ) {
+          Text(
+            text = stringResource(R.string.checkin_safety_section_helper),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+          )
+          FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+          ) {
+            EndoLogChip(
+              label = "Sudden severe pelvic onset",
+              selected = rf.suddenOnsetPain,
+              onClick = { onToggleRedFlagSymptom(!rf.suddenOnsetPain, null, null, null, null, null) },
+              tag = "redflag_chip_sudden_onset",
+            )
+            EndoLogChip(
+              label = "Fainting / lost consciousness",
+              selected = rf.faintingOrLossOfConsciousness,
+              onClick = { onToggleRedFlagSymptom(null, !rf.faintingOrLossOfConsciousness, null, null, null, null) },
+              tag = "redflag_chip_fainting",
+            )
+            EndoLogChip(
+              label = "Fever",
+              selected = rf.fever,
+              onClick = { onToggleRedFlagSymptom(null, null, !rf.fever, null, null, null) },
+              tag = "redflag_chip_fever",
+            )
+            EndoLogChip(
+              label = "Unable to pass urine or stool",
+              selected = rf.inabilityToPassUrineOrStool,
+              onClick = { onToggleRedFlagSymptom(null, null, null, !rf.inabilityToPassUrineOrStool, null, null) },
+              tag = "redflag_chip_unable_pass",
+            )
+            EndoLogChip(
+              label = "Dizziness",
+              selected = rf.dizziness,
+              onClick = { onToggleRedFlagSymptom(null, null, null, null, !rf.dizziness, null) },
+              tag = "redflag_chip_dizziness",
+            )
+            EndoLogChip(
+              label = "Positive pregnancy test",
+              selected = rf.positivePregnancyTest,
+              onClick = { onToggleRedFlagSymptom(null, null, null, null, null, !rf.positivePregnancyTest) },
+              tag = "redflag_chip_positive_pregnancy",
+            )
+          }
+        }
+      }
+
+      // Tier 1B Expandable Detail Cards (State-Aware)
+      item(key = "checkin_tier1b_heading") {
+        Text(
+          text = stringResource(R.string.checkin_section_tier1b_title),
+          style = MaterialTheme.typography.titleMedium,
+          color = MaterialTheme.colorScheme.onBackground,
+        )
+      }
+
+      item(key = "checkin_tier1b_pain_details") {
+        val summary =
+          listOfNotNull(
+            checkIn?.painPattern?.let { painPatternLabel(it) },
+            checkIn?.painQuality?.takeIf { it.isNotEmpty() }?.joinToString(", "),
+          ).joinToString(" · ").ifBlank { null }
+        EndoLogExpandableCard(
+          title = "${stringResource(R.string.checkin_label_pain_quality)} & ${stringResource(R.string.checkin_label_pain_pattern)}",
+          summary = summary,
+          expanded = Tier1BSection.PAIN_DETAILS in uiState.expandedSections,
+          onToggleExpand = { onToggleSection(Tier1BSection.PAIN_DETAILS) },
+          headerTag = "tier1b_header_pain_details",
+        ) {
+          Text(
+            text = stringResource(R.string.checkin_label_pain_quality),
+            style = MaterialTheme.typography.titleSmall,
+          )
+          FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+          ) {
+            CheckInOptions.PAIN_QUALITIES.forEach { quality ->
+              EndoLogChip(
+                label = quality,
+                selected = checkIn?.painQuality?.contains(quality) == true,
+                onClick = { onTogglePainQuality(quality) },
+                tag = "tier1b_quality_${quality.toTagSuffix()}",
+              )
+            }
+          }
+
+          Text(
+            text = stringResource(R.string.checkin_label_pain_pattern),
+            style = MaterialTheme.typography.titleSmall,
+          )
+          FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+          ) {
+            PainPattern.entries.forEach { pattern ->
+              EndoLogChip(
+                label = painPatternLabel(pattern),
+                selected = checkIn?.painPattern == pattern,
+                onClick = { onSelectPainPattern(pattern) },
+                tag = "tier1b_pattern_${pattern.name.lowercase()}",
+              )
+            }
+          }
+        }
+      }
+
+      item(key = "checkin_tier1b_fatigue") {
+        val summary =
+          listOfNotNull(
+            checkIn?.fatigue?.let { "Fatigue $it/10" },
+            when (checkIn?.brainFog) {
+              true -> "Brain fog: Yes"
+              false -> "Brain fog: No"
+              null -> null
+            },
+          ).joinToString(" · ").ifBlank { null }
+
+        EndoLogExpandableCard(
+          title = "${stringResource(R.string.checkin_label_fatigue)} & ${stringResource(R.string.checkin_label_brain_fog)}",
+          summary = summary,
+          expanded = Tier1BSection.FATIGUE_BRAIN_FOG in uiState.expandedSections,
+          onToggleExpand = { onToggleSection(Tier1BSection.FATIGUE_BRAIN_FOG) },
+          headerTag = "tier1b_header_fatigue",
+        ) {
+          EndoLogScaleSelector(
+            title = stringResource(R.string.checkin_label_fatigue),
+            selectedValue = checkIn?.fatigue,
+            onSelect = onSelectFatigue,
+            tagPrefix = "tier1b_fatigue",
+            lowLabel = "0 None",
+            highLabel = "10 Exhausted",
+          )
+          Text(
+            text = stringResource(R.string.checkin_label_brain_fog),
+            style = MaterialTheme.typography.titleSmall,
+          )
+          Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+          ) {
+            EndoLogChip(
+              label = stringResource(R.string.checkin_yes),
+              selected = checkIn?.brainFog == true,
+              onClick = { onSelectBrainFog(true) },
+              tag = "tier1b_brain_fog_yes",
+              modifier = Modifier.weight(1f),
+            )
+            EndoLogChip(
+              label = stringResource(R.string.checkin_no),
+              selected = checkIn?.brainFog == false,
+              onClick = { onSelectBrainFog(false) },
+              tag = "tier1b_brain_fog_no",
+              modifier = Modifier.weight(1f),
+            )
+          }
+        }
+      }
+
+      item(key = "checkin_tier1b_bleeding") {
+        val visibility = uiState.visibilityState
+        val bleedingSummary =
+          when {
+            visibility != null && !visibility.showBleedingTracking ->
+              "Hidden for your profile state"
+            checkIn?.bleeding != null -> bleedingLabel(checkIn.bleeding!!)
+            else -> null
+          }
+
+        EndoLogExpandableCard(
+          title = stringResource(R.string.checkin_label_bleeding),
+          summary = bleedingSummary,
+          expanded = Tier1BSection.BLEEDING in uiState.expandedSections,
+          onToggleExpand = { onToggleSection(Tier1BSection.BLEEDING) },
+          headerTag = "tier1b_header_bleeding",
+        ) {
+          if (visibility != null && !visibility.showBleedingTracking) {
+            Text(
+              text =
+                visibility.notApplicableReason
+                  ?: "Bleeding prompts are hidden for your current tracking setup.",
+              style = MaterialTheme.typography.bodyMedium,
+              color = MaterialTheme.colorScheme.onSurfaceVariant,
+              modifier = Modifier.testTag("tier1b_bleeding_hidden_notice"),
+            )
+          } else {
+            val options =
+              visibility?.availableBleedingOptions
+                ?: com.endolog.core.domain.state.StateResolver.STANDARD_BLEEDING_OPTIONS
+            visibility?.notApplicableReason?.let { reason ->
+              Text(
+                text = reason,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+              )
+            }
+            FlowRow(
+              horizontalArrangement = Arrangement.spacedBy(8.dp),
+              verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+              options.forEach { level ->
+                EndoLogChip(
+                  label = bleedingLabel(level),
+                  selected = checkIn?.bleeding == level,
+                  onClick = { onSelectBleeding(level) },
+                  tag = "tier1b_bleeding_${level.name.lowercase()}",
+                )
+              }
+            }
+          }
+        }
+      }
+
+      item(key = "checkin_tier1b_gi_bladder") {
+        val combined =
+          (checkIn?.giSymptoms.orEmpty() + checkIn?.bladderSymptoms.orEmpty())
+            .takeIf { it.isNotEmpty() }
+            ?.joinToString(", ")
+        EndoLogExpandableCard(
+          title = stringResource(R.string.checkin_label_gi_bladder),
+          summary = combined,
+          expanded = Tier1BSection.GI_BLADDER in uiState.expandedSections,
+          onToggleExpand = { onToggleSection(Tier1BSection.GI_BLADDER) },
+          headerTag = "tier1b_header_gi_bladder",
+        ) {
+          Text(
+            text = stringResource(R.string.checkin_label_gi_group),
+            style = MaterialTheme.typography.titleSmall,
+          )
+          FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+          ) {
+            CheckInOptions.GI_SYMPTOMS.forEach { symptom ->
+              EndoLogChip(
+                label = symptom,
+                selected = checkIn?.giSymptoms?.contains(symptom) == true,
+                onClick = { onToggleGiSymptom(symptom) },
+                tag = "tier1b_gi_${symptom.toTagSuffix()}",
+              )
+            }
+          }
+
+          Text(
+            text = stringResource(R.string.checkin_label_bladder_group),
+            style = MaterialTheme.typography.titleSmall,
+          )
+          FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+          ) {
+            CheckInOptions.BLADDER_SYMPTOMS.forEach { symptom ->
+              EndoLogChip(
+                label = symptom,
+                selected = checkIn?.bladderSymptoms?.contains(symptom) == true,
+                onClick = { onToggleBladderSymptom(symptom) },
+                tag = "tier1b_bladder_${symptom.toTagSuffix()}",
+              )
+            }
+          }
+        }
+      }
+
+      item(key = "checkin_tier1b_sleep") {
+        EndoLogExpandableCard(
+          title = stringResource(R.string.checkin_label_sleep),
+          summary = checkIn?.sleepQuality?.let { "Sleep quality $it/10" },
+          expanded = Tier1BSection.SLEEP in uiState.expandedSections,
+          onToggleExpand = { onToggleSection(Tier1BSection.SLEEP) },
+          headerTag = "tier1b_header_sleep",
+        ) {
+          EndoLogScaleSelector(
+            title = stringResource(R.string.checkin_label_sleep),
+            selectedValue = checkIn?.sleepQuality,
+            onSelect = onSelectSleepQuality,
+            tagPrefix = "tier1b_sleep",
+            lowLabel = "0 Unrested",
+            highLabel = "10 Restorative",
+          )
+        }
+      }
+
+      item(key = "checkin_tier1b_mood_optional") {
+        val summary =
+          listOfNotNull(
+            checkIn?.mood?.let { "Mood $it/10" },
+            checkIn?.anxiety?.let { "Anxiety $it/10" },
+            checkIn?.sexualPain?.let { "Sexual pain $it/10" },
+          ).joinToString(" · ").ifBlank { null }
+
+        EndoLogExpandableCard(
+          title = stringResource(R.string.checkin_label_mood),
+          summary = summary,
+          expanded = Tier1BSection.MOOD_SEXUAL_PAIN in uiState.expandedSections,
+          onToggleExpand = { onToggleSection(Tier1BSection.MOOD_SEXUAL_PAIN) },
+          headerTag = "tier1b_header_mood_optional",
+        ) {
+          Text(
+            text = stringResource(R.string.checkin_mood_helper),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+          )
+          EndoLogScaleSelector(
+            title = stringResource(R.string.checkin_label_mood),
+            selectedValue = checkIn?.mood,
+            onSelect = onSelectMood,
+            tagPrefix = "tier1b_mood",
+            lowLabel = "0 Very low",
+            highLabel = "10 Steady / calm",
+          )
+          EndoLogScaleSelector(
+            title = stringResource(R.string.checkin_label_anxiety),
+            selectedValue = checkIn?.anxiety,
+            onSelect = onSelectAnxiety,
+            tagPrefix = "tier1b_anxiety",
+            lowLabel = "0 Calm",
+            highLabel = "10 Intense",
+          )
+          EndoLogScaleSelector(
+            title = stringResource(R.string.checkin_label_sexual_pain),
+            selectedValue = checkIn?.sexualPain,
+            onSelect = onSelectSexualPain,
+            tagPrefix = "tier1b_sexual_pain",
+            lowLabel = "0 None",
+            highLabel = "10 Severe",
+          )
+        }
+      }
+
+      item(key = "checkin_back_home") {
+        EndoLogSecondaryButton(
+          text = stringResource(R.string.checkin_action_back_home),
+          onClick = onBackHome,
+          tag = "checkin_back_home_button",
+        )
+      }
+    }
+  }
+}
+
+fun functionImpactLabel(impact: FunctionImpact): String =
+  when (impact) {
+    FunctionImpact.NONE -> "None"
+    FunctionImpact.MILD_WORK_AFFECTED -> "Mild / work affected"
+    FunctionImpact.LIMITED_HOME -> "Limited at home"
+    FunctionImpact.STAYED_HOME -> "Stayed home"
+    FunctionImpact.BEDBOUND -> "Bedbound"
+  }
+
+fun painPatternLabel(pattern: PainPattern): String =
+  when (pattern) {
+    PainPattern.CYCLIC -> "Cyclic"
+    PainPattern.CONSTANT -> "Constant"
+    PainPattern.INTERMITTENT -> "Intermittent"
+    PainPattern.POST_ACTIVITY -> "Post-activity"
+  }
+
+fun bleedingLabel(level: BleedingLevel): String =
+  when (level) {
+    BleedingLevel.NONE -> "None"
+    BleedingLevel.SPOTTING -> "Spotting"
+    BleedingLevel.LIGHT -> "Light"
+    BleedingLevel.MODERATE -> "Moderate"
+    BleedingLevel.HEAVY -> "Heavy"
+    BleedingLevel.CLOTS -> "Clots"
+    BleedingLevel.AFTER_SEX -> "After sex"
+    BleedingLevel.NOT_APPLICABLE -> "Not applicable"
+  }
+
+private fun String.toTagSuffix(): String =
+  lowercase().replace("[^a-z0-9]+".toRegex(), "_").trim('_')
+
+@Preview(showBackground = true, name = "Check-In Flare Mode")
+@Composable
+private fun CheckInFlarePreview() {
+  EndoLogTheme(flareMode = true) {
+    Surface(color = MaterialTheme.colorScheme.background) {
+      CheckInScreen(
+        uiState = CheckInUiState(todayDate = LocalDate.of(2026, 11, 30), isFlareModeEnabled = true),
+        onSelectOverallPain = {},
+        onTogglePainLocation = {},
+        onSelectFunctionImpact = {},
+        onSelectGoodDay = {},
+        onSameAsYesterday = {},
+        onLogBadDay = {},
+        onToggleSection = {},
+        onTogglePainQuality = {},
+        onSelectPainPattern = {},
+        onSelectFatigue = {},
+        onSelectBrainFog = {},
+        onSelectBleeding = {},
+        onToggleGiSymptom = {},
+        onToggleBladderSymptom = {},
+        onSelectSleepQuality = {},
+        onSelectMood = {},
+        onSelectAnxiety = {},
+        onSelectSexualPain = {},
+        onToggleRedFlagSymptom = { _, _, _, _, _, _ -> },
+        onEnableFlareMode = {},
+        onDismissFlareSuggestion = {},
+        onDismissRedFlagPrompt = {},
+        onBackHome = {},
+      )
+    }
+  }
+}

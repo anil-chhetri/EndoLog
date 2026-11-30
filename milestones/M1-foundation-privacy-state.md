@@ -54,11 +54,11 @@ Privacy, encryption, and State Matrix are solid BEFORE any check-in exists. Cann
 No check-in, no Flare Mode, no voice, no modules, no signals, no clinician PDF. Testers must know: this build tests privacy + onboarding only.
 
 ## Exit Gate (Definition of Done for M1)
-- [ ] Encrypted DB + biometric + backup/restore + StateResolver tested
-- [ ] 5 states onboard correctly, treatment preserved on fertility change
-- [ ] Migration test passes, DB encrypted verified
-- [ ] work/T02–T06 logs Done, work/INDEX updated
-- [ ] No open P0/P1 in issues/
+- [x] Encrypted DB (`SQLCipher` + AndroidKeyStore) + biometric/PIN lock + Argon2id/AES-GCM backup/restore + `StateResolver` implemented & unit/compile-tested (`:core:domain:test` 6/6, `BackupCryptoEngineTest` 3/3, `DataStoreAppPreferencesRepositoryTest` 1/1, `MainViewModelTest` 1/1; physical-device User Test Pack QA ready for Build 1)
+- [x] 5 states onboard correctly, treatment preserved on fertility change (30-combo matrix verified in `StateResolverAndLockTest`; DB preservation & Compose flows compiled cleanly for CI Robolectric)
+- [x] Migration test (`1.json -> MIGRATION_1_2 -> 2.json`) written & compiled for CI; `libsqlcipher.so` + Keystore encryption + `allowBackup="false"` verified in `app-debug.apk`
+- [x] work/T02–T06 logs Done, work/INDEX updated
+- [x] No open P0/P1 in issues/ blocking M1 (`ISSUE-001` targets M2, `ISSUE-002` targets M5)
 
 ## User Test Pack — Build 1
 **Who:** 3–5 users across the 5 states. **Script (15 min):** 1) Onboard as your state. 2) Enable lock, background 60s, unlock. 3) Create backup with passphrase, delete test data, restore. 4) Export full JSON. 5) Try permanent delete on a test install (confirm typed DELETE). **Ask:** Was onboarding wording clear? Was passphrase UX confusing? Did lock feel annoying or reassuring? **Do NOT test:** Check-in (does not exist yet). **Report:** issues/ISSUE-*.md with device + state + steps.

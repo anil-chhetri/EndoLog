@@ -13,10 +13,13 @@
     <string name="cd_flare_mode_icon">Flare Mode</string>
     <string name="cd_selected_check">Selected</string>
     <string name="cd_lock_icon">EndoLog locked</string>
+    <string name="cd_expand_section">Expand %1$s section</string>
+    <string name="cd_collapse_section">Collapse %1$s section</string>
+    <string name="cd_urgent_care_icon">Urgent care notice</string>
 
-    <!-- Build 1 / M1 labels -->
-    <string name="m1_build_badge">Build 1 · Privacy &amp; State Foundation</string>
-    <string name="m1_build_notice">Build 1 includes SQLCipher encrypted storage, 5-state onboarding, biometric/device lock (60s), encrypted SAF backup/restore, GDPR JSON/PDF export, and permanent delete. Daily check-ins arrive in Build 2 (M2).</string>
+    <!-- Build 2 / M2 labels -->
+    <string name="m1_build_badge">Build 2 · Check-In &amp; Flare Mode</string>
+    <string name="m1_build_notice">Build 2 includes Flare Mode low-glare theme, Tier 1A quick-log with immediate partial saves, Same as yesterday, Log a bad day, state-aware Tier 1B detail cards, and the 6-case red-flag safety prompt.</string>
 
     <!-- Home -->
     <string name="home_title">EndoLog</string>
@@ -24,8 +27,13 @@
     <string name="home_profile_state_title">Your Tracking Setup</string>
     <string name="home_action_data_backup">Backup, Export &amp; Delete</string>
     <string name="home_today_card_title">Today</string>
-    <string name="home_today_card_body">Daily quick check-in arrives in M2 so you can log pain, locations, and function in under 60 seconds.</string>
+    <string name="home_today_card_body">Log Overall Pain, locations, and function impact in under 60 seconds — every tap saves immediately.</string>
+    <string name="home_today_partial_body">Today has a partial entry saved. Pick up anytime or adjust details below.</string>
+    <string name="home_today_saved_body">Today\'s check-in is saved. Tap below anytime to add or update details.</string>
     <string name="home_action_open_checkin">Open Check-In</string>
+    <string name="home_action_finish_checkin">Finish Check-In</string>
+    <string name="home_action_update_checkin">Update Today\'s Check-In</string>
+    <string name="home_action_log_bad_day">Log a bad day</string>
     <string name="home_action_export_prep">Open Export Prep</string>
     <string name="home_top_question_title">Top Question</string>
     <string name="home_top_question_empty">No top question set</string>
@@ -34,6 +42,12 @@
     <string name="home_flare_mode_subtitle">Low glare dark surfaces (#121212), larger targets, reduced density.</string>
     <string name="toggle_state_on">On</string>
     <string name="toggle_state_off">Off</string>
+
+    <!-- Flare Mode suggestion (M2 T07) -->
+    <string name="flare_suggestion_title">Turn on Flare Mode?</string>
+    <string name="flare_suggestion_body">Pain is 7 or above. Switch to low-glare dark surfaces and extra spacing whenever you want — we never switch automatically.</string>
+    <string name="flare_suggestion_accept">Turn on Flare Mode</string>
+    <string name="flare_suggestion_dismiss">Not now</string>
 
     <!-- Onboarding (M1 T03) -->
     <string name="onboarding_screen_bar_title">Set Up Your Log</string>
@@ -85,26 +99,57 @@
     <string name="dialog_cancel">Cancel</string>
 
     <!-- DB Diagnostics (M1 T02) -->
-    <string name="db_diag_badge">Build 1 Debug · Remove before RC</string>
+    <string name="db_diag_badge">Build 2 Debug · Remove before RC</string>
     <string name="db_diag_title">Encrypted Database Diagnostics</string>
     <string name="db_diag_insert_fixture_button">Insert Sample Encrypted Records</string>
 
-    <!-- Check-In Placeholder -->
-    <string name="checkin_title">Check-In for Today</string>
-    <string name="checkin_subtitle">Tier 1A quick-log, partial saves, Same as yesterday, and Log a bad day arrive in M2.</string>
-    <string name="checkin_card_tier1a_title">Tier 1A Quick-Log (M2)</string>
-    <string name="checkin_card_tier1a_body">Overall Pain (0–10), Top Pain Locations, Function Impact, and Good Day Yes/No.</string>
-    <string name="checkin_card_tier1b_title">Tier 1B Detail Cards (M2)</string>
-    <string name="checkin_card_tier1b_body">State-aware bleeding, pain quality and pattern, fatigue, GI &amp; bladder, sleep, and optional mood.</string>
-    <string name="checkin_card_tier2_title">Tier 2 Capture (M3)</string>
-    <string name="checkin_card_tier2_body">Offline-first voice notes, rotating prompt, user-confirmed tags, and 1–3 custom pinned questions.</string>
+    <!-- Check-In Tier 1A / 1B (M2 T08–T09) -->
+    <string name="checkin_title">Check-In</string>
+    <string name="checkin_autosave_helper">Every tap saves automatically on this device.</string>
+    <string name="checkin_status_partial">Partial — tap to finish</string>
+    <string name="checkin_status_saved">Saved</string>
+    <string name="checkin_status_not_started">Not logged yet today</string>
+    <string name="checkin_same_as_yesterday">Same as yesterday</string>
+    <string name="checkin_same_as_yesterday_copied">Copied non-empty fields from yesterday into today\'s entry.</string>
+    <string name="checkin_same_as_yesterday_empty">No entry recorded for yesterday to copy.</string>
+    <string name="checkin_label_overall_pain">Overall Pain</string>
+    <string name="checkin_label_top_pain_locations">Top Pain Locations</string>
+    <string name="checkin_label_function_impact">Function Impact</string>
+    <string name="checkin_label_good_day">Good Day</string>
+    <string name="checkin_yes">Yes</string>
+    <string name="checkin_no">No</string>
+    <string name="checkin_section_tier1b_title">More details (optional)</string>
+    <string name="checkin_label_pain_quality">Pain Quality</string>
+    <string name="checkin_label_pain_pattern">Pain Pattern</string>
+    <string name="checkin_label_fatigue">Fatigue</string>
+    <string name="checkin_label_brain_fog">Brain fog</string>
+    <string name="checkin_label_bleeding">Bleeding</string>
+    <string name="checkin_label_gi_bladder">GI and Bladder</string>
+    <string name="checkin_label_gi_group">GI symptoms</string>
+    <string name="checkin_label_bladder_group">Bladder symptoms</string>
+    <string name="checkin_label_sleep">Sleep</string>
+    <string name="checkin_label_mood">Mood (Strictly optional)</string>
+    <string name="checkin_label_anxiety">Anxiety (optional)</string>
+    <string name="checkin_label_sexual_pain">Sexual Pain (optional)</string>
+    <string name="checkin_mood_helper">Strictly optional — never tied to streaks, scores, or completion.</string>
+    <string name="checkin_safety_section_title">Urgent symptom check (optional)</string>
+    <string name="checkin_safety_section_helper">Only tap if experiencing any of these right now. Your check-in always saves first.</string>
     <string name="checkin_action_back_home">Back to Home</string>
+
+    <!-- Red-Flag Safety Prompt (M2 T10) -->
+    <string name="red_flag_title">Consider urgent care</string>
+    <string name="red_flag_saved_reassurance">Your check-in has been saved safely. We are showing this because of what you just logged:</string>
+    <string name="red_flag_disclaimer">EndoLog does not diagnose or replace clinical care. Please speak with a healthcare service.</string>
+    <string name="red_flag_call_emergency">Call emergency services (%1$s)</string>
+    <string name="red_flag_call_advice">Call %1$s (%2$s)</string>
+    <string name="red_flag_dismiss">I\'ve got help / Dismiss</string>
+    <string name="red_flag_dialer_unavailable">No phone app is available on this device. Please dial %1$s directly.</string>
 
     <!-- Timeline Placeholder -->
     <string name="timeline_title">Timeline</string>
     <string name="timeline_subtitle">Medical events, treatments, surgeries, scans, and optional life events appear chronologically here in M4.</string>
     <string name="timeline_empty_title">No timeline entries yet</string>
-    <string name="timeline_empty_body">Once M2–M4 are enabled, daily check-ins and management events will appear here without placeholder noise.</string>
+    <string name="timeline_empty_body">Once M4 is enabled, management events will appear alongside your M2 daily check-ins here.</string>
     <string name="timeline_action_export_prep">Preview Export Prep</string>
 
     <!-- Insights Placeholder -->
@@ -140,6 +185,6 @@
     <string name="settings_privacy_title">Privacy &amp; Safety Architecture</string>
     <string name="settings_privacy_body">Offline-first in V1.1. SQLCipher AES-256 database with Android Keystore key management, FLAG_SECURE screen privacy, zero cloud sync, zero ads, and zero analytics on clinical data.</string>
     <string name="settings_emergency_title">Regional Emergency Guidance Config</string>
-    <string name="settings_emergency_format">Default locale: %1$s (%2$s / %3$s) — configurable, pending clinical/legal sign-off before M2.</string>
-    <string name="settings_version_label">App version: %1$s (Build 1 · M1)</string>
+    <string name="settings_emergency_format">Default locale: %1$s (%2$s / %3$s) — configurable; formal clinical/legal sign-off tracked in ISSUE-001.</string>
+    <string name="settings_version_label">App version: %1$s (Build 2 · M2)</string>
 </resources>

@@ -1,0 +1,140 @@
+package com.example
+
+import android.app.Application
+import android.content.Intent
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
+import androidx.test.core.app.ApplicationProvider
+import dagger.hilt.android.testing.HiltAndroidRule
+import dagger.hilt.android.testing.HiltAndroidTest
+import dagger.hilt.android.testing.HiltTestApplication
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+
+@HiltAndroidTest
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36], application = HiltTestApplication::class)
+class M2CheckInAndFlareRobolectricTest {
+
+  @get:Rule(order = 0)
+  val hiltRule = HiltAndroidRule(this)
+
+  @get:Rule(order = 1)
+  val composeTestRule = createAndroidComposeRule<MainActivity>()
+
+  @Before
+  fun setUp() {
+    hiltRule.inject()
+  }
+
+  private fun completeOnboardingWithPreset(presetTag: String) {
+    composeTestRule.waitUntil(timeoutMillis = 5_000) {
+      composeTestRule.onAllNodesWithTag(presetTag).fetchSemanticsNodes().isNotEmpty()
+    }
+    composeTestRule.onNodeWithTag(presetTag).performClick()
+    composeTestRule.waitForIdle()
+    composeTestRule.onNodeWithTag("onboarding_lazy_column").performScrollToNode(hasTestTag("onboarding_save_button"))
+    composeTestRule.onNodeWithTag("onboarding_save_button").performScrollTo().performClick()
+    composeTestRule.waitUntil(timeoutMillis = 5_000) {
+      composeTestRule.onAllNodesWithTag("home_log_bad_day_button").fetchSemanticsNodes().isNotEmpty()
+    }
+  }
+
+  @Test
+  fun badDayFlow_partialToSaved_stateAwareBleeding_andRedFlagDialAndDismiss_workEndToEnd() {
+    completeOnboardingWithPreset("onboarding_preset_post_hysterectomy")
+
+    // Zero-guilt header before first log
+    composeTestRule.onNodeWithTag("home_last_logged_label").assertTextContains("Last logged: not yet started")
+
+    // 1-tap "Log a bad day" from Home -> creates FLARE_QUICK partial check-in and navigates to Check-In
+    composeTestRule.onNodeWithTag("home_lazy_column").performScrollToNode(hasTestTag("home_log_bad_day_button"))
+    composeTestRule.onNodeWithTag("home_log_bad_day_button").performScrollTo().performClick()
+
+    composeTestRule.waitUntil(timeoutMillis = 5_000) {
+      composeTestRule.onAllNodesWithTag("checkin_status_pill").fetchSemanticsNodes().isNotEmpty()
+    }
+    composeTestRule.onNodeWithTag("checkin_status_pill").assertTextContains("Partial — tap to finish")
+    composeTestRule.onNodeWithTag("checkin_source_pill").assertTextContains("Bad-day quick start")
+
+    // Pain >= 7 suggests Flare Mode without auto-switching
+    composeTestRule.onNodeWithTag("flare_suggestion_banner").assertIsDisplayed()
+    composeTestRule.onNodeWithTag("flare_suggestion_accept_button").performClick()
+    composeTestRule.waitForIdle()
+
+    // Select a pain location -> Tier 1A becomes complete -> "Saved"
+    composeTestRule.onNodeWithTag("checkin_lazy_column").performScrollToNode(hasTestTag("checkin_location_pelvis"))
+    composeTestRule.onNodeWithTag("checkin_location_pelvis").performScrollTo().performClick()
+    composeTestRule.waitUntil(timeoutMillis = 5_000) {
+      composeTestRule.onAllNodesWithText("Saved").fetchSemanticsNodes().isNotEmpty()
+    }
+
+    // Expand Tier 1B Bleeding -> Post-hysterectomy hides bleeding prompts
+    composeTestRule.onNodeWithTag("checkin_lazy_column").performScrollToNode(hasTestTag("tier1b_header_bleeding"))
+    composeTestRule.onNodeWithTag("tier1b_header_bleeding").performScrollTo().performClick()
+    composeTestRule.waitUntil(timeoutMillis = 5_000) {
+      composeTestRule.onAllNodesWithTag("tier1b_bleeding_hidden_notice").fetchSemanticsNodes().isNotEmpty()
+    }
+    composeTestRule.onNodeWithTag("tier1b_bleeding_hidden_notice").assertIsDisplayed()
+
+    // Trigger Red Flag via Tier 1B GI/Bladder ("Unable to pass urine") -> calm prompt appears
+    composeTestRule.onNodeWithTag("checkin_lazy_column").performScrollToNode(hasTestTag("tier1b_header_gi_bladder"))
+    composeTestRule.onNodeWithTag("tier1b_header_gi_bladder").performScrollTo().performClick()
+    composeTestRule.waitUntil(timeoutMillis = 5_000) {
+      composeTestRule.onAllNodesWithTag("tier1b_bladder_unable_to_pass_urine").fetchSemanticsNodes().isNotEmpty()
+    }
+    composeTestRule.onNodeWithTag("tier1b_bladder_unable_to_pass_urine").performScrollTo().performClick()
+
+    composeTestRule.waitUntil(timeoutMillis = 5_000) {
+      composeTestRule.onAllNodesWithTag("red_flag_safety_dialog").fetchSemanticsNodes().isNotEmpty()
+    }
+    composeTestRule.onNodeWithTag("red_flag_title").assertTextContains("Consider urgent care")
+    composeTestRule.onNodeWithTag("red_flag_summary").assertTextContains("Inability to pass urine", substring = true)
+
+    // Verify Call emergency services fires ACTION_DIAL (never ACTION_CALL)
+    composeTestRule.onNodeWithTag("red_flag_call_emergency_button").performClick()
+    composeTestRule.waitForIdle()
+    val app = ApplicationProvider.getApplicationContext<Application>()
+    val startedIntent = shadowOf(app).nextStartedActivity
+    assertNotNull(startedIntent)
+    assertEquals(Intent.ACTION_DIAL, startedIntent.action)
+    assertEquals("tel:999", startedIntent.dataString)
+
+    // Dismissing preserves saved Check-In
+    composeTestRule.onNodeWithTag("red_flag_dismiss_button").performClick()
+    composeTestRule.waitUntil(timeoutMillis = 5_000) {
+      composeTestRule.onAllNodesWithTag("red_flag_safety_dialog").fetchSemanticsNodes().isEmpty()
+    }
+    composeTestRule.onNodeWithTag("checkin_status_pill").assertTextContains("Saved")
+  }
+
+  @Test
+  @Config(fontScale = 1.3f)
+  fun largeFontScale130Percent_rendersCheckInAndFlareModeWithoutCrash() {
+    completeOnboardingWithPreset("onboarding_preset_standard_cyclic")
+    composeTestRule.onNodeWithTag("nav_checkin_tab").performClick()
+    composeTestRule.waitUntil(timeoutMillis = 5_000) {
+      composeTestRule.onAllNodesWithTag("checkin_pain_7").fetchSemanticsNodes().isNotEmpty()
+    }
+    composeTestRule.onNodeWithTag("checkin_pain_7").performScrollTo().performClick()
+    composeTestRule.waitForIdle()
+    composeTestRule.onNodeWithTag("checkin_lazy_column").performScrollToNode(hasTestTag("flare_suggestion_banner"))
+    composeTestRule.onNodeWithTag("flare_suggestion_banner").assertIsDisplayed()
+  }
+}

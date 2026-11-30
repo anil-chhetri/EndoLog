@@ -16,7 +16,18 @@ interface CheckInDao {
   suspend fun getAll(): List<CheckInEntity>
 
   @Query("SELECT * FROM check_ins WHERE date = :date LIMIT 1")
+  fun observeByDate(date: LocalDate): Flow<CheckInEntity?>
+
+  @Query("SELECT * FROM check_ins ORDER BY date DESC LIMIT 1")
+  fun observeMostRecent(): Flow<CheckInEntity?>
+
+  @Query("SELECT * FROM check_ins WHERE date = :date LIMIT 1")
   suspend fun getByDate(date: LocalDate): CheckInEntity?
+
+  @Query(
+    "SELECT overallPain FROM check_ins WHERE date < :beforeDate AND overallPain IS NOT NULL ORDER BY date DESC LIMIT 1",
+  )
+  suspend fun getMostRecentPainBefore(beforeDate: LocalDate): Int?
 
   @Upsert
   suspend fun upsert(checkIn: CheckInEntity)

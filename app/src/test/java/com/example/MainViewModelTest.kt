@@ -3,23 +3,33 @@ package com.example
 import com.endolog.core.domain.config.EmergencyGuidanceConfig
 import com.endolog.core.domain.lock.AppLockTimeoutEvaluator
 import com.endolog.core.domain.model.AppPreferences
+import com.endolog.core.domain.model.CheckIn
+import com.endolog.core.domain.model.DatabaseDiagnostics
 import com.endolog.core.domain.model.FertilityStatus
 import com.endolog.core.domain.model.Profile
+import com.endolog.core.domain.model.Treatment
+import com.endolog.core.domain.redflag.RedFlagEvaluator
 import com.endolog.core.domain.repository.AppPreferencesRepository
+import com.endolog.core.domain.repository.ClinicalDataRepository
 import com.endolog.core.domain.repository.ProfileRepository
 import com.endolog.core.domain.state.StateResolver
 import com.endolog.core.domain.usecase.EvaluateAppLockUseCase
 import com.endolog.core.domain.usecase.ObserveAppPreferencesUseCase
+import com.endolog.core.domain.usecase.ObserveCheckInByDateUseCase
+import com.endolog.core.domain.usecase.ObserveMostRecentCheckInUseCase
 import com.endolog.core.domain.usecase.ObserveProfileUseCase
 import com.endolog.core.domain.usecase.ObserveVisibilityStateUseCase
 import com.endolog.core.domain.usecase.RecordBackgroundTimestampUseCase
+import com.endolog.core.domain.usecase.SaveCheckInAndEvaluateRedFlagsUseCase
 import com.endolog.core.domain.usecase.SetBiometricLockUseCase
 import com.endolog.core.domain.usecase.SetFlareModeUseCase
+import com.endolog.core.domain.usecase.StartFlareBadDayCheckInUseCase
 import com.endolog.core.domain.usecase.UpdateFertilityStatusUseCase
 import com.example.ui.MainUiState
 import com.example.ui.MainViewModel
 import java.time.Clock
 import java.time.Instant
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.ZoneOffset
@@ -28,6 +38,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -46,7 +57,7 @@ import org.junit.Test
 class MainViewModelTest {
 
   private val testDispatcher = StandardTestDispatcher()
-  private var currentMillis = Instant.parse("2026-11-29T10:00:00Z").toEpochMilli()
+  private var currentMillis = Instant.parse("2026-11-30T10:00:00Z").toEpochMilli()
   private val mutableClock =
     object : Clock() {
       override fun getZone(): ZoneId = ZoneOffset.UTC
@@ -65,20 +76,28 @@ class MainViewModelTest {
   }
 
   @Test
-  fun uiState_handlesFlareModeToggleAnd60sBiometricTimeoutAndUnlock() = runTest {
+  fun uiState_handlesFlareModeToggle_suggestsFlareWithoutAutoSwitch_andLocksOn60sTimeout() = runTest {
     val fakePrefsRepo = FakePreferencesRepository()
     val fakeProfileRepo = FakeProfileRepository()
+    val fakeClinicalRepo = FakeClinicalDataRepository()
+    val redFlagEvaluator = RedFlagEvaluator()
+    val saveUseCase = SaveCheckInAndEvaluateRedFlagsUseCase(fakeClinicalRepo, redFlagEvaluator, mutableClock)
+
     val viewModel =
       MainViewModel(
         observeAppPreferencesUseCase = ObserveAppPreferencesUseCase(fakePrefsRepo),
         observeProfileUseCase = ObserveProfileUseCase(fakeProfileRepo),
         observeVisibilityStateUseCase = ObserveVisibilityStateUseCase(fakeProfileRepo, StateResolver()),
+        observeCheckInByDateUseCase = ObserveCheckInByDateUseCase(fakeClinicalRepo),
+        observeMostRecentCheckInUseCase = ObserveMostRecentCheckInUseCase(fakeClinicalRepo),
         setFlareModeUseCase = SetFlareModeUseCase(fakePrefsRepo),
         setBiometricLockUseCase = SetBiometricLockUseCase(fakePrefsRepo),
         recordBackgroundTimestampUseCase = RecordBackgroundTimestampUseCase(fakePrefsRepo, mutableClock),
         evaluateAppLockUseCase = EvaluateAppLockUseCase(AppLockTimeoutEvaluator(), mutableClock),
         updateFertilityStatusUseCase = UpdateFertilityStatusUseCase(fakeProfileRepo, mutableClock),
+        startFlareBadDayCheckInUseCase = StartFlareBadDayCheckInUseCase(fakeClinicalRepo, saveUseCase, mutableClock),
         emergencyGuidanceConfig = EmergencyGuidanceConfig.ukDefault(),
+        clock = mutableClock,
       )
 
     val collectJob = launch(UnconfinedTestDispatcher(testScheduler)) {
@@ -88,13 +107,28 @@ class MainViewModelTest {
 
     val initial = viewModel.uiState.value as MainUiState.Loaded
     assertFalse(initial.isFlareModeEnabled)
+    assertFalse(initial.shouldSuggestFlareMode)
+    assertEquals("Last logged: not yet started", initial.lastLoggedText)
     assertFalse(initial.isLocked)
     assertEquals("GB", initial.emergencyGuidanceConfig.regionCode)
     assertEquals("999", initial.emergencyGuidanceConfig.emergencyNumber)
 
+    // Starting bad day sets pain=7 -> suggests Flare Mode WITHOUT auto-switching!
+    var callbackFired = false
+    viewModel.onStartFlareBadDay { callbackFired = true }
+    advanceUntilIdle()
+    assertTrue(callbackFired)
+
+    val afterBadDay = viewModel.uiState.value as MainUiState.Loaded
+    assertEquals(7, afterBadDay.todayCheckIn?.overallPain)
+    assertTrue(afterBadDay.shouldSuggestFlareMode)
+    assertFalse(afterBadDay.isFlareModeEnabled) // Never auto-switches!
+    assertEquals("Last logged: today", afterBadDay.lastLoggedText)
+
     viewModel.onToggleFlareMode(true)
     advanceUntilIdle()
     assertTrue((viewModel.uiState.value as MainUiState.Loaded).isFlareModeEnabled)
+    assertFalse((viewModel.uiState.value as MainUiState.Loaded).shouldSuggestFlareMode)
 
     // Enable biometric lock, background for 30s -> stays unlocked
     viewModel.onToggleBiometricLock(true)
@@ -163,5 +197,42 @@ class MainViewModelTest {
       profileFlow.value =
         profileFlow.value?.copy(fertilityStatus = fertilityStatus, updatedAt = updatedAt)
     }
+  }
+
+  private class FakeClinicalDataRepository : ClinicalDataRepository {
+    private val checkIns = MutableStateFlow<Map<LocalDate, CheckIn>>(emptyMap())
+
+    override fun observeDatabaseDiagnostics(): Flow<DatabaseDiagnostics> =
+      MutableStateFlow(DatabaseDiagnostics(2, false, false, emptyMap()))
+
+    override fun observeTreatments(): Flow<List<Treatment>> = MutableStateFlow(emptyList())
+
+    override fun observeCheckInByDate(date: LocalDate): Flow<CheckIn?> =
+      checkIns.map { it[date] }
+
+    override fun observeMostRecentCheckIn(): Flow<CheckIn?> =
+      checkIns.map { map -> map.values.maxByOrNull { it.date } }
+
+    override suspend fun getCheckInByDate(date: LocalDate): CheckIn? = checkIns.value[date]
+
+    override suspend fun getMostRecentPainBefore(date: LocalDate): Int? =
+      checkIns.value.values
+        .filter { it.date.isBefore(date) && it.overallPain != null }
+        .maxByOrNull { it.date }
+        ?.overallPain
+
+    override suspend fun upsertCheckIn(checkIn: CheckIn): CheckIn {
+      val next = checkIns.value.toMutableMap()
+      next[checkIn.date] = checkIn
+      checkIns.value = next
+      return checkIn
+    }
+
+    override suspend fun recordRedFlagDismissal(date: LocalDate, dismissedAt: LocalDateTime) {
+      val existing = checkIns.value[date] ?: return
+      upsertCheckIn(existing.copy(redFlagTriggered = true, redFlagDismissedAt = dismissedAt))
+    }
+
+    override suspend fun insertSampleVerificationFixture(): Int = 0
   }
 }

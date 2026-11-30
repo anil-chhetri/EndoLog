@@ -63,7 +63,8 @@ class M0NavigationRobolectricTest {
     // Navigate to Check-In tab
     composeTestRule.onNodeWithTag("nav_checkin_tab").performClick()
     composeTestRule.waitForIdle()
-    composeTestRule.onNodeWithText("Tier 1A Quick-Log (M2)").assertIsDisplayed()
+    composeTestRule.onNodeWithTag("checkin_lazy_column").performScrollToNode(hasText("Overall Pain"))
+    composeTestRule.onNodeWithText("Overall Pain").assertIsDisplayed()
 
     // Navigate to Timeline tab
     composeTestRule.onNodeWithTag("nav_timeline_tab").performClick()

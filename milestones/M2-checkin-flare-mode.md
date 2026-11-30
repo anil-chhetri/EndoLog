@@ -4,7 +4,7 @@
 Check-in in <60s, bad day in <3 taps, never lose partial data, red flags caught without blocking save.
 
 ## Pre-Coding Review Gate (Mandatory)
-- [ ] Review `docs/DATABASE-ER-DIAGRAM.md` (`check_ins`, `profiles`, `top_questions`) before coding T07–T11, confirming unique `date` index upsert-by-date, nullable Tier 1A/1B columns, and `redFlagTriggered` / `redFlagDismissedAt` audit fields.
+- [x] Review `docs/DATABASE-ER-DIAGRAM.md` (`check_ins`, `profiles`, `top_questions`) before coding T07–T11, confirming unique `date` index upsert-by-date, nullable Tier 1A/1B columns, and `redFlagTriggered` / `redFlagDismissedAt` audit fields. (Confirmed v2 schema already covers all M2 persistence needs with zero migration required.)
 
 ## Tasks in detail
 
@@ -57,11 +57,11 @@ Check-in in <60s, bad day in <3 taps, never lose partial data, red flags caught 
 No voice, no prompts/tags, no custom questions, no modules, no signals, no export. Check-in only.
 
 ## Exit Gate
-- [ ] Flare Mode + quick-log + red flags (spec §11 M2)
-- [ ] Check-in <60s, bad-day <3 taps, TalkBack pass
-- [ ] 6 red-flag cases + sign-off filed
-- [ ] work/T07–T11 logs Done
-- [ ] No open P0/P1
+- [x] Flare Mode + quick-log + red flags (spec §11 M2) — implemented & verified in Build 2 (`1.0.0-m2`)
+- [ ] Check-in <60s, bad-day <3 taps, TalkBack pass — `<3` taps & TalkBack semantics implemented; timed 5-user physical-device verification pending User Test Pack below
+- [ ] 6 red-flag cases + sign-off filed — 6-case engine & near-miss unit/UI coverage passing; external clinical/legal sign-off still Open in `issues/ISSUE-001-emergency-copy-signoff.md`
+- [x] work/T07–T11 logs filled (`T07`, `T08`, `T09`, `T11` Done; `T10` In review pending `ISSUE-001`)
+- [ ] No open P0/P1 — Open P1 `issues/ISSUE-001-emergency-copy-signoff.md` awaits external advisor sign-off
 
 ## User Test Pack — Build 2
 **Who:** 5 users, include at least 2 who have flare days during test week. **Script:** 1) Log a normal day in <60s (time it). 2) Turn on Flare Mode, log a bad day in <3 taps. 3) Leave mid-check-in, reopen → Partial. 4) Tap Same as yesterday. 5) Log a test red-flag case in a test build (or walk through screenshot) → check prompt wording feels calm, not alarming. **Ask:** Was Quick-Log fast enough on a bad day? Was Flare Mode actually easier to use? Did any wording feel shaming? **Report:** issues/ with timing + device + Flare on/off.

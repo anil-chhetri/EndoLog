@@ -6,7 +6,9 @@ import com.endolog.core.data.db.EndoLogDatabaseProvider
 import com.endolog.core.data.db.entity.CheckInEntity
 import com.endolog.core.data.db.entity.TreatmentEntity
 import com.endolog.core.data.security.KeyManager
+import com.endolog.core.domain.checkin.CheckInPartialEvaluator
 import com.endolog.core.domain.log.AppLogger
+import com.endolog.core.domain.model.CheckIn
 import com.endolog.core.domain.model.CheckInSource
 import com.endolog.core.domain.model.DatabaseDiagnostics
 import com.endolog.core.domain.model.FunctionImpact
@@ -77,6 +79,62 @@ class RoomClinicalDataRepository @Inject constructor(
       database.treatmentDao().observeAll().map { entities -> entities.map { it.toDomain() } }
     }
 
+  override fun observeCheckInByDate(date: LocalDate): Flow<CheckIn?> =
+    databaseProvider.observeWhenAvailable(emptyValue = null) { database ->
+      database.checkInDao().observeByDate(date).map { it?.toDomain() }
+    }
+
+  override fun observeMostRecentCheckIn(): Flow<CheckIn?> =
+    databaseProvider.observeWhenAvailable(emptyValue = null) { database ->
+      database.checkInDao().observeMostRecent().map { it?.toDomain() }
+    }
+
+  override suspend fun getCheckInByDate(date: LocalDate): CheckIn? =
+    db().checkInDao().getByDate(date)?.toDomain()
+
+  override suspend fun getMostRecentPainBefore(date: LocalDate): Int? =
+    db().checkInDao().getMostRecentPainBefore(date)
+
+  override suspend fun upsertCheckIn(checkIn: CheckIn): CheckIn {
+    val database = db()
+    val now = LocalDateTime.now(clock)
+    val stored =
+      database.withTransaction {
+        val existing = database.checkInDao().getByDate(checkIn.date)
+        val normalized =
+          checkIn.copy(
+            id = existing?.id ?: checkIn.id,
+            isPartial = CheckInPartialEvaluator.isPartial(checkIn),
+            redFlagTriggered = (existing?.redFlagTriggered ?: false) || checkIn.redFlagTriggered,
+            redFlagDismissedAt = checkIn.redFlagDismissedAt ?: existing?.redFlagDismissedAt,
+            createdAt = existing?.createdAt ?: checkIn.createdAt,
+            updatedAt = now,
+          )
+        database.checkInDao().upsert(normalized.toEntity())
+        normalized
+      }
+    logger.event("checkin_upserted")
+    return stored
+  }
+
+  override suspend fun recordRedFlagDismissal(
+    date: LocalDate,
+    dismissedAt: LocalDateTime,
+  ) {
+    val database = db()
+    database.withTransaction {
+      val existing = database.checkInDao().getByDate(date) ?: return@withTransaction
+      database.checkInDao().upsert(
+        existing.copy(
+          redFlagTriggered = true,
+          redFlagDismissedAt = dismissedAt,
+          updatedAt = dismissedAt,
+        ),
+      )
+    }
+    logger.event("checkin_red_flag_dismissed")
+  }
+
   override suspend fun insertSampleVerificationFixture(): Int {
     val database = db()
     val today = LocalDate.now(clock)
@@ -140,6 +198,68 @@ class RoomClinicalDataRepository @Inject constructor(
     logger.event("m1_verification_fixture_inserted")
     return 1
   }
+
+  private fun CheckInEntity.toDomain(): CheckIn =
+    CheckIn(
+      id = id,
+      date = date,
+      overallPain = overallPain,
+      painLocations = painLocationsJson,
+      functionImpact = functionImpact,
+      goodDay = goodDay,
+      source = source,
+      isPartial = isPartial,
+      painQuality = painQualityJson,
+      painPattern = painPattern,
+      fatigue = fatigue,
+      brainFog = brainFog,
+      bleeding = bleeding,
+      giSymptoms = giSymptomsJson,
+      bladderSymptoms = bladderSymptomsJson,
+      sleepQuality = sleepQuality,
+      mood = mood,
+      anxiety = anxiety,
+      sexualPain = sexualPain,
+      freeTextNote = freeTextNote,
+      rotatingPromptId = rotatingPromptId,
+      rotatingPromptText = rotatingPromptText,
+      confirmedTags = confirmedTagsJson,
+      redFlagTriggered = redFlagTriggered,
+      redFlagDismissedAt = redFlagDismissedAt,
+      createdAt = createdAt,
+      updatedAt = updatedAt,
+    )
+
+  private fun CheckIn.toEntity(): CheckInEntity =
+    CheckInEntity(
+      id = id,
+      date = date,
+      overallPain = overallPain,
+      painLocationsJson = painLocations,
+      functionImpact = functionImpact,
+      goodDay = goodDay,
+      source = source,
+      isPartial = isPartial,
+      painQualityJson = painQuality,
+      painPattern = painPattern,
+      fatigue = fatigue,
+      brainFog = brainFog,
+      bleeding = bleeding,
+      giSymptomsJson = giSymptoms,
+      bladderSymptomsJson = bladderSymptoms,
+      sleepQuality = sleepQuality,
+      mood = mood,
+      anxiety = anxiety,
+      sexualPain = sexualPain,
+      freeTextNote = freeTextNote,
+      rotatingPromptId = rotatingPromptId,
+      rotatingPromptText = rotatingPromptText,
+      confirmedTagsJson = confirmedTags,
+      redFlagTriggered = redFlagTriggered,
+      redFlagDismissedAt = redFlagDismissedAt,
+      createdAt = createdAt,
+      updatedAt = updatedAt,
+    )
 
   private fun TreatmentEntity.toDomain(): Treatment =
     Treatment(

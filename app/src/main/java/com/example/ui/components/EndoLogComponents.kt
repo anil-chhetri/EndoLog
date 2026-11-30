@@ -1,9 +1,19 @@
 package com.example.ui.components
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -15,15 +25,21 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.DarkMode
+import androidx.compose.material.icons.outlined.EditNote
+import androidx.compose.material.icons.outlined.ExpandLess
+import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -35,6 +51,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.R
@@ -43,6 +60,8 @@ import com.example.ui.theme.EndoLogChipShape
 import com.example.ui.theme.EndoLogTheme
 import com.example.ui.theme.LocalEndoLogColors
 import com.example.ui.theme.LocalEndoLogSpacing
+import com.example.ui.theme.LocalReducedMotion
+import com.example.ui.theme.TabularNumberStyle
 
 @Composable
 fun EndoLogCard(
@@ -158,7 +177,7 @@ fun EndoLogChip(
     shape = EndoLogChipShape,
     color = containerColor,
     contentColor = contentColor,
-    border = BorderStroke(1.dp, borderColor),
+    border = BorderStroke(if (selected) 2.dp else 1.dp, borderColor),
     modifier =
       modifier
         .defaultMinSize(minHeight = 48.dp)
@@ -193,19 +212,312 @@ fun EndoLogChip(
 fun EndoLogStatusPill(
   text: String,
   modifier: Modifier = Modifier,
+  isSaved: Boolean = false,
+  isPartial: Boolean = false,
 ) {
+  val containerColor =
+    when {
+      isSaved -> MaterialTheme.colorScheme.primaryContainer
+      isPartial -> MaterialTheme.colorScheme.secondaryContainer
+      else -> MaterialTheme.colorScheme.surfaceVariant
+    }
+  val contentColor =
+    when {
+      isSaved -> MaterialTheme.colorScheme.onPrimaryContainer
+      isPartial -> MaterialTheme.colorScheme.onSecondaryContainer
+      else -> MaterialTheme.colorScheme.onSurfaceVariant
+    }
+  val icon =
+    when {
+      isSaved -> Icons.Outlined.CheckCircle
+      isPartial -> Icons.Outlined.EditNote
+      else -> null
+    }
+
   Surface(
     modifier = modifier,
     shape = EndoLogChipShape,
-    color = MaterialTheme.colorScheme.surfaceVariant,
+    color = containerColor,
     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
   ) {
-    Text(
-      text = text,
-      style = MaterialTheme.typography.labelMedium,
-      color = MaterialTheme.colorScheme.onSurfaceVariant,
+    Row(
       modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+      if (icon != null) {
+        Icon(
+          imageVector = icon,
+          contentDescription = null,
+          tint = contentColor,
+          modifier = Modifier.size(16.dp),
+        )
+      }
+      Text(
+        text = text,
+        style = MaterialTheme.typography.labelMedium,
+        color = contentColor,
+      )
+    }
+  }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun EndoLogScaleSelector(
+  title: String,
+  selectedValue: Int?,
+  onSelect: (Int) -> Unit,
+  tagPrefix: String,
+  lowLabel: String,
+  highLabel: String,
+  modifier: Modifier = Modifier,
+) {
+  val selectedText = stringResource(R.string.cd_selected_check)
+
+  Column(
+    modifier = modifier.fillMaxWidth(),
+    verticalArrangement = Arrangement.spacedBy(8.dp),
+  ) {
+    Row(
+      modifier = Modifier.fillMaxWidth(),
+      horizontalArrangement = Arrangement.SpaceBetween,
+      verticalAlignment = Alignment.CenterVertically,
+    ) {
+      Text(
+        text = title,
+        style = MaterialTheme.typography.titleMedium,
+        color = MaterialTheme.colorScheme.onSurface,
+        modifier = Modifier.weight(1f),
+      )
+      if (selectedValue != null) {
+        Text(
+          text = "$selectedValue / 10",
+          style = TabularNumberStyle,
+          color = MaterialTheme.colorScheme.primary,
+          modifier = Modifier.testTag("${tagPrefix}_value"),
+        )
+      }
+    }
+
+    FlowRow(
+      horizontalArrangement = Arrangement.spacedBy(8.dp),
+      verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+      (0..10).forEach { score ->
+        val selected = selectedValue == score
+        Surface(
+          onClick = { onSelect(score) },
+          shape = EndoLogButtonShape,
+          color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
+          contentColor = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+          border =
+            BorderStroke(
+              width = if (selected) 2.dp else 1.dp,
+              color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
+            ),
+          modifier =
+            Modifier
+              .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+              .minimumInteractiveComponentSize()
+              .semantics {
+                role = Role.RadioButton
+                contentDescription = "$title $score out of 10"
+                stateDescription = if (selected) selectedText else ""
+              }
+              .testTag("${tagPrefix}_$score"),
+        ) {
+          Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp),
+          ) {
+            Text(
+              text = score.toString(),
+              style = TabularNumberStyle.copy(fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium),
+            )
+          }
+        }
+      }
+    }
+
+    Row(
+      modifier = Modifier.fillMaxWidth(),
+      horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+      Text(
+        text = lowLabel,
+        style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+      )
+      Text(
+        text = highLabel,
+        style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+      )
+    }
+  }
+}
+
+@Composable
+fun EndoLogExpandableCard(
+  title: String,
+  summary: String?,
+  expanded: Boolean,
+  onToggleExpand: () -> Unit,
+  headerTag: String,
+  modifier: Modifier = Modifier,
+  content: @Composable ColumnScope.() -> Unit,
+) {
+  val reduceMotion = LocalReducedMotion.current
+  val spacing = LocalEndoLogSpacing.current
+  val extendedColors = LocalEndoLogColors.current
+  val expandActionDesc =
+    stringResource(
+      if (expanded) R.string.cd_collapse_section else R.string.cd_expand_section,
+      title,
     )
+
+  Surface(
+    modifier = modifier.fillMaxWidth(),
+    shape = MaterialTheme.shapes.medium,
+    color = MaterialTheme.colorScheme.surface,
+    tonalElevation = 0.dp,
+    shadowElevation = 0.dp,
+    border = BorderStroke(1.dp, extendedColors.cardBorder),
+  ) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+      Row(
+        modifier =
+          Modifier
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = 56.dp)
+            .minimumInteractiveComponentSize()
+            .clickable(onClick = onToggleExpand)
+            .semantics { contentDescription = expandActionDesc }
+            .testTag(headerTag)
+            .padding(horizontal = spacing.cardPadding, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+      ) {
+        Column(
+          modifier = Modifier.weight(1f),
+          verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+          Text(
+            text = title,
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+          )
+          if (!summary.isNullOrBlank()) {
+            Text(
+              text = summary,
+              style = MaterialTheme.typography.bodySmall,
+              color = MaterialTheme.colorScheme.primary,
+            )
+          }
+        }
+        Icon(
+          imageVector = if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
+          contentDescription = null,
+          tint = MaterialTheme.colorScheme.onSurfaceVariant,
+          modifier = Modifier.size(24.dp),
+        )
+      }
+
+      if (reduceMotion) {
+        if (expanded) {
+          HorizontalDivider(color = extendedColors.cardBorder)
+          Column(
+            modifier = Modifier.padding(spacing.cardPadding),
+            verticalArrangement = Arrangement.spacedBy(spacing.itemGap),
+            content = content,
+          )
+        }
+      } else {
+        AnimatedVisibility(
+          visible = expanded,
+          enter = expandVertically(tween(200)) + fadeIn(tween(150)),
+          exit = shrinkVertically(tween(180)) + fadeOut(tween(120)),
+        ) {
+          Column(modifier = Modifier.fillMaxWidth()) {
+            HorizontalDivider(color = extendedColors.cardBorder)
+            Column(
+              modifier = Modifier.padding(spacing.cardPadding),
+              verticalArrangement = Arrangement.spacedBy(spacing.itemGap),
+              content = content,
+            )
+          }
+        }
+      }
+    }
+  }
+}
+
+@Composable
+fun EndoLogFlareSuggestionBanner(
+  onEnableFlareMode: () -> Unit,
+  onDismissSuggestion: () -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  EndoLogCard(
+    highlighted = true,
+    modifier = modifier.testTag("flare_suggestion_banner"),
+  ) {
+    Row(
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+      Icon(
+        imageVector = Icons.Outlined.DarkMode,
+        contentDescription = stringResource(R.string.cd_flare_mode_icon),
+        tint = MaterialTheme.colorScheme.secondary,
+        modifier = Modifier.size(22.dp),
+      )
+      Text(
+        text = stringResource(R.string.flare_suggestion_title),
+        style = MaterialTheme.typography.titleMedium,
+        color = MaterialTheme.colorScheme.onSecondaryContainer,
+      )
+    }
+    Text(
+      text = stringResource(R.string.flare_suggestion_body),
+      style = MaterialTheme.typography.bodyMedium,
+      color = MaterialTheme.colorScheme.onSecondaryContainer,
+    )
+    Row(
+      modifier = Modifier.fillMaxWidth(),
+      horizontalArrangement = Arrangement.spacedBy(8.dp),
+      verticalAlignment = Alignment.CenterVertically,
+    ) {
+      Button(
+        onClick = onEnableFlareMode,
+        shape = EndoLogButtonShape,
+        modifier =
+          Modifier
+            .weight(1f)
+            .defaultMinSize(minHeight = 48.dp)
+            .minimumInteractiveComponentSize()
+            .testTag("flare_suggestion_accept_button"),
+      ) {
+        Text(
+          text = stringResource(R.string.flare_suggestion_accept),
+          style = MaterialTheme.typography.labelLarge,
+        )
+      }
+      TextButton(
+        onClick = onDismissSuggestion,
+        modifier =
+          Modifier
+            .defaultMinSize(minHeight = 48.dp)
+            .minimumInteractiveComponentSize()
+            .testTag("flare_suggestion_dismiss_button"),
+      ) {
+        Text(
+          text = stringResource(R.string.flare_suggestion_dismiss),
+          style = MaterialTheme.typography.labelLarge,
+        )
+      }
+    }
   }
 }
 
@@ -271,14 +583,15 @@ private fun EndoLogComponentsLightPreview() {
         modifier = Modifier.padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
       ) {
-        EndoLogStatusPill(text = "Build 0 · Scaffolding only")
-        EndoLogCard {
-          Text("Today", style = MaterialTheme.typography.titleMedium)
-          Text("Calm paper card with 1dp border.", style = MaterialTheme.typography.bodyLarge)
-          Spacer(modifier = Modifier.height(4.dp))
-          EndoLogPrimaryButton(text = "Open Check-In", onClick = {}, tag = "preview_primary")
-          EndoLogSecondaryButton(text = "Open Export Prep", onClick = {}, tag = "preview_secondary")
-        }
+        EndoLogStatusPill(text = "Saved", isSaved = true)
+        EndoLogScaleSelector(
+          title = "Overall Pain",
+          selectedValue = 6,
+          onSelect = {},
+          tagPrefix = "preview_pain",
+          lowLabel = "0 No pain",
+          highLabel = "10 Worst imaginable",
+        )
         EndoLogChip(label = "Lower abdomen", selected = true, onClick = {}, tag = "preview_chip")
       }
     }
@@ -295,7 +608,7 @@ private fun EndoLogComponentsFlarePreview() {
         verticalArrangement = Arrangement.spacedBy(12.dp),
       ) {
         EndoLogFlareToggleRow(checked = true, onCheckedChange = {}, tag = "preview_flare_toggle")
-        EndoLogPrimaryButton(text = "Open Check-In", onClick = {}, tag = "preview_flare_primary")
+        EndoLogPrimaryButton(text = "Log a bad day", onClick = {}, tag = "preview_flare_primary")
       }
     }
   }
@@ -310,8 +623,7 @@ private fun EndoLogComponentsLargeFontPreview() {
         modifier = Modifier.padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
       ) {
-        EndoLogFlareToggleRow(checked = false, onCheckedChange = {}, tag = "preview_font_toggle")
-        EndoLogPrimaryButton(text = "Open Check-In", onClick = {}, tag = "preview_font_primary")
+        EndoLogFlareSuggestionBanner(onEnableFlareMode = {}, onDismissSuggestion = {})
       }
     }
   }

@@ -18,8 +18,8 @@ android {
     applicationId = "com.aistudio.endolog.vnrkqm"
     minSdk = 26
     targetSdk = 36
-    versionCode = 2
-    versionName = "1.0.0-m1"
+    versionCode = 3
+    versionName = "1.0.0-m2"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
@@ -141,6 +141,8 @@ dependencies {
   testImplementation(libs.androidx.compose.ui.test.junit4)
   testImplementation(libs.androidx.core)
   testImplementation(libs.androidx.junit)
+  testImplementation(libs.androidx.room.runtime)
+  testImplementation(libs.androidx.sqlite.ktx)
   testImplementation(libs.hilt.android.testing)
   testImplementation(libs.junit)
   testImplementation(libs.kotlinx.coroutines.test)

@@ -1,13 +1,16 @@
 package com.example.ui.theme
 
+import android.provider.Settings
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -36,6 +39,8 @@ val LocalEndoLogColors = staticCompositionLocalOf {
 }
 
 val LocalEndoLogSpacing = staticCompositionLocalOf { EndoLogSpacing() }
+
+val LocalReducedMotion = staticCompositionLocalOf { false }
 
 private val EndoLogLightColorScheme =
   lightColorScheme(
@@ -84,6 +89,18 @@ fun EndoLogTheme(
   flareMode: Boolean = false,
   content: @Composable () -> Unit,
 ) {
+  val context = LocalContext.current
+  val reduceMotion =
+    remember(context) {
+      runCatching {
+        Settings.Global.getFloat(
+          context.contentResolver,
+          Settings.Global.ANIMATOR_DURATION_SCALE,
+          1f,
+        ) == 0f
+      }.getOrDefault(false)
+    }
+
   val colorScheme = if (flareMode) EndoLogFlareColorScheme else EndoLogLightColorScheme
   val extendedColors =
     if (flareMode) {
@@ -100,7 +117,7 @@ fun EndoLogTheme(
       )
     }
 
-  // Flare Mode increases breathing room slightly for tired eyes and shaky hands.
+  // Flare Mode increases breathing room for tired eyes and shaky hands.
   val spacing =
     if (flareMode) {
       EndoLogSpacing(
@@ -117,6 +134,7 @@ fun EndoLogTheme(
   CompositionLocalProvider(
     LocalEndoLogColors provides extendedColors,
     LocalEndoLogSpacing provides spacing,
+    LocalReducedMotion provides reduceMotion,
   ) {
     MaterialTheme(
       colorScheme = colorScheme,

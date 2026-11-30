@@ -6,16 +6,16 @@
 |---|---|---|---|---|---|---|
 | T00 | `work/T00-decisions-before-coding.md` | M0 | — | Done | PM + Eng | 2026-11-29 |
 | T01 | `work/T01-project-skeleton.md` | M0 | T00 | Done | Android Eng | 2026-11-29 |
-| T02 | `work/T02-encrypted-db.md` | M1 | T01 | Not started | — | — |
-| T03 | `work/T03-state-resolver-onboarding.md` | M1 | T02 | Not started | — | — |
-| T04 | `work/T04-biometric-lock.md` | M1 | T03 | Not started | — | — |
-| T05 | `work/T05-backup-restore-delete.md` | M1 | T04 | Not started | — | — |
-| T06 | `work/T06-m1-hardening-build1.md` | M1 | T02–T05 | Not started | — | — |
-| T07 | `work/T07-flare-mode-theme.md` | M2 | T06 | Not started | — | — |
-| T08 | `work/T08-tier1a-quicklog.md` | M2 | T07 | Not started | — | — |
-| T09 | `work/T09-tier1b-detail-cards.md` | M2 | T08 | Not started | — | — |
-| T10 | `work/T10-redflag-engine.md` | M2 | T08–T09 | Not started | — | — |
-| T11 | `work/T11-m2-hardening-build2.md` | M2 | T07–T10 | Not started | — | — |
+| T02 | `work/T02-encrypted-db.md` | M1 | T01 | Done | Android Eng | 2026-11-30 |
+| T03 | `work/T03-state-resolver-onboarding.md` | M1 | T02 | Done | Android Eng | 2026-11-30 |
+| T04 | `work/T04-biometric-lock.md` | M1 | T03 | Done | Android Eng | 2026-11-30 |
+| T05 | `work/T05-backup-restore-delete.md` | M1 | T04 | Done | Android Eng | 2026-11-30 |
+| T06 | `work/T06-m1-hardening-build1.md` | M1 | T02–T05 | Done | Android Eng | 2026-11-30 |
+| T07 | `work/T07-flare-mode-theme.md` | M2 | T06 | Done | Android Eng | 2026-11-30 |
+| T08 | `work/T08-tier1a-quicklog.md` | M2 | T07 | Done | Android Eng | 2026-11-30 |
+| T09 | `work/T09-tier1b-detail-cards.md` | M2 | T08 | Done | Android Eng | 2026-11-30 |
+| T10 | `work/T10-redflag-engine.md` | M2 | T08–T09 | In review | Android Eng | — |
+| T11 | `work/T11-m2-hardening-build2.md` | M2 | T07–T10 | Done | Android Eng | 2026-11-30 |
 | T12 | `work/T12-voice-transcription.md` | M3 | T00, T11 | Not started | — | — |
 | T13 | `work/T13-prompts-autotags.md` | M3 | T12 | Not started | — | — |
 | T14 | `work/T14-custom-questions-topquestion.md` | M3 | T13 | Not started | — | — |

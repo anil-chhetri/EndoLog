@@ -56,6 +56,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.endolog.core.domain.config.EmergencyGuidanceConfig
+import com.endolog.core.domain.model.CheckIn
 import com.endolog.core.domain.model.FertilityStatus
 import com.endolog.core.domain.model.Profile
 import com.endolog.core.domain.state.VisibilityState
@@ -71,11 +72,11 @@ import com.example.navigation.SettingsRoute
 import com.example.navigation.TimelineRoute
 import com.example.security.BiometricCapability
 import com.example.security.BiometricLockHelper
-import com.example.ui.screens.CheckInPlaceholderScreen
+import com.example.ui.screens.CheckInScreen
 import com.example.ui.screens.DataBackupScreen
 import com.example.ui.screens.DbDiagnosticsScreen
 import com.example.ui.screens.ExportPlaceholderScreen
-import com.example.ui.screens.HomePlaceholderScreen
+import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.InsightsPlaceholderScreen
 import com.example.ui.screens.LockScreen
 import com.example.ui.screens.OnboardingScreen
@@ -159,7 +160,7 @@ fun EndoLogApp(
   EndoLogTheme(flareMode = isFlareMode) {
     if (isLocked) {
       LockScreen(
-        statusMessage = loadedState?.lockStatusMessage,
+        statusMessage = loadedState.lockStatusMessage,
         onUnlockClick = {
           triggerUnlockPrompt(
             context = context,
@@ -282,7 +283,7 @@ fun EndoLogApp(
                   )
                 },
                 label = { Text(text = label) },
-                modifier = Modifier.testTag(dest.testTag),
+                modifier = Modifier.minimumInteractiveComponentSize().testTag(dest.testTag),
               )
             }
           }
@@ -309,7 +310,7 @@ fun EndoLogApp(
                   )
                 },
                 label = { Text(text = label) },
-                modifier = Modifier.testTag(dest.testTag),
+                modifier = Modifier.minimumInteractiveComponentSize().testTag(dest.testTag),
               )
             }
           }
@@ -319,12 +320,21 @@ fun EndoLogApp(
           EndoLogNavHost(
             navController = navController,
             isFlareModeEnabled = isFlareMode,
+            shouldSuggestFlareMode = loadedState?.shouldSuggestFlareMode ?: false,
             isBiometricLockEnabled = loadedState?.isBiometricLockEnabled ?: false,
             lockStatusMessage = loadedState?.lockStatusMessage,
             profile = loadedState?.profile,
             visibilityState = loadedState?.visibilityState,
+            todayCheckIn = loadedState?.todayCheckIn,
+            lastLoggedText = loadedState?.lastLoggedText ?: stringResource(R.string.home_last_logged_placeholder),
             emergencyGuidanceConfig = emergencyConfig,
             onToggleFlareMode = viewModel::onToggleFlareMode,
+            onDismissFlareSuggestion = viewModel::onDismissFlareSuggestion,
+            onLogBadDayFromHome = {
+              viewModel.onStartFlareBadDay {
+                navigateToTopLevel(navController, CheckInRoute)
+              }
+            },
             onToggleBiometricLock = { enabled ->
               if (enabled) {
                 when (BiometricLockHelper.checkCapability(context)) {
@@ -406,12 +416,17 @@ private fun navigateToTopLevel(
 private fun EndoLogNavHost(
   navController: NavHostController,
   isFlareModeEnabled: Boolean,
+  shouldSuggestFlareMode: Boolean,
   isBiometricLockEnabled: Boolean,
   lockStatusMessage: String?,
   profile: Profile?,
   visibilityState: VisibilityState?,
+  todayCheckIn: CheckIn?,
+  lastLoggedText: String,
   emergencyGuidanceConfig: EmergencyGuidanceConfig,
   onToggleFlareMode: (Boolean) -> Unit,
+  onDismissFlareSuggestion: () -> Unit,
+  onLogBadDayFromHome: () -> Unit,
   onToggleBiometricLock: (Boolean) -> Unit,
   onUpdateFertilityStatus: (FertilityStatus) -> Unit,
 ) {
@@ -443,19 +458,49 @@ private fun EndoLogNavHost(
     }
 
     composable<HomeRoute> {
-      HomePlaceholderScreen(
+      HomeScreen(
         isFlareModeEnabled = isFlareModeEnabled,
+        shouldSuggestFlareMode = shouldSuggestFlareMode,
         profile = profile,
         visibilityState = visibilityState,
+        todayCheckIn = todayCheckIn,
+        lastLoggedText = lastLoggedText,
         onToggleFlareMode = onToggleFlareMode,
+        onDismissFlareSuggestion = onDismissFlareSuggestion,
         onOpenCheckIn = { navigateToTopLevel(navController, CheckInRoute) },
+        onLogBadDay = onLogBadDayFromHome,
         onOpenExportPrep = { navController.navigate(ExportRoute) },
         onOpenDataBackup = { navController.navigate(DataBackupRoute) },
       )
     }
 
     composable<CheckInRoute> {
-      CheckInPlaceholderScreen(
+      val checkInViewModel: CheckInViewModel = hiltViewModel()
+      val checkInState by checkInViewModel.uiState.collectAsStateWithLifecycle()
+      CheckInScreen(
+        uiState = checkInState,
+        onSelectOverallPain = checkInViewModel::selectOverallPain,
+        onTogglePainLocation = checkInViewModel::togglePainLocation,
+        onSelectFunctionImpact = checkInViewModel::selectFunctionImpact,
+        onSelectGoodDay = checkInViewModel::selectGoodDay,
+        onSameAsYesterday = checkInViewModel::applySameAsYesterday,
+        onLogBadDay = checkInViewModel::logBadDay,
+        onToggleSection = checkInViewModel::toggleSection,
+        onTogglePainQuality = checkInViewModel::togglePainQuality,
+        onSelectPainPattern = checkInViewModel::selectPainPattern,
+        onSelectFatigue = checkInViewModel::selectFatigue,
+        onSelectBrainFog = checkInViewModel::selectBrainFog,
+        onSelectBleeding = checkInViewModel::selectBleeding,
+        onToggleGiSymptom = checkInViewModel::toggleGiSymptom,
+        onToggleBladderSymptom = checkInViewModel::toggleBladderSymptom,
+        onSelectSleepQuality = checkInViewModel::selectSleepQuality,
+        onSelectMood = checkInViewModel::selectMood,
+        onSelectAnxiety = checkInViewModel::selectAnxiety,
+        onSelectSexualPain = checkInViewModel::selectSexualPain,
+        onToggleRedFlagSymptom = checkInViewModel::toggleRedFlagSymptom,
+        onEnableFlareMode = checkInViewModel::acceptFlareSuggestion,
+        onDismissFlareSuggestion = checkInViewModel::dismissFlareSuggestion,
+        onDismissRedFlagPrompt = checkInViewModel::dismissRedFlagPrompt,
         onBackHome = { navigateToTopLevel(navController, HomeRoute) },
       )
     }

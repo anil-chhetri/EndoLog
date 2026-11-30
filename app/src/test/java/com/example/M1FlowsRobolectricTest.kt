@@ -14,6 +14,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
 import dagger.hilt.android.testing.HiltTestApplication
@@ -80,7 +81,7 @@ class M1FlowsRobolectricTest {
     composeTestRule.onNodeWithTag("db_diag_summary").assertTextContains("Schema version: v2", substring = true)
     composeTestRule.onNodeWithTag("db_diag_insert_fixture_button").performClick()
     composeTestRule.waitUntil(timeoutMillis = 5_000) {
-      composeTestRule.onAllNodesWithText("Inserted sample M1 verification check-in and treatment rows.").fetchSemanticsNodes().isNotEmpty()
+      composeTestRule.onAllNodesWithText("Sample encrypted records saved offline (check-in + treatment).").fetchSemanticsNodes().isNotEmpty()
     }
 
     // 4. Navigate back to Settings -> open Backup & Data Controls
@@ -94,12 +95,12 @@ class M1FlowsRobolectricTest {
 
     // Passphrase length + match guard
     composeTestRule.onNodeWithTag("backup_create_button").assertIsNotEnabled()
-    composeTestRule.onNodeWithTag("backup_passphrase_input").performTextInput("short")
-    composeTestRule.onNodeWithTag("backup_confirm_passphrase_input").performTextInput("short")
+    composeTestRule.onNodeWithTag("backup_passphrase_input").performTextReplacement("short")
+    composeTestRule.onNodeWithTag("backup_confirm_passphrase_input").performTextReplacement("short")
     composeTestRule.onNodeWithTag("backup_create_button").assertIsNotEnabled()
 
-    composeTestRule.onNodeWithTag("backup_passphrase_input").performTextInput("er-passphrase-ok")
-    composeTestRule.onNodeWithTag("backup_confirm_passphrase_input").performTextInput("er-passphrase-ok")
+    composeTestRule.onNodeWithTag("backup_passphrase_input").performTextReplacement("strong-backup-passphrase")
+    composeTestRule.onNodeWithTag("backup_confirm_passphrase_input").performTextReplacement("strong-backup-passphrase")
     composeTestRule.onNodeWithTag("backup_create_button").assertIsEnabled()
 
     // Permanent delete dialog requires exact DELETE confirmation
