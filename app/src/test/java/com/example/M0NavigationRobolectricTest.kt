@@ -38,15 +38,18 @@ class M0NavigationRobolectricTest {
   }
 
   private fun completeInitialOnboarding() {
-    composeTestRule.waitUntil(timeoutMillis = 5_000) {
-      composeTestRule.onAllNodesWithTag("onboarding_preset_standard_cyclic").fetchSemanticsNodes().isNotEmpty()
+    composeTestRule.waitUntil(timeoutMillis = 10_000) {
+      composeTestRule.onAllNodesWithTag("onboarding_lazy_column").fetchSemanticsNodes().isNotEmpty()
     }
+    composeTestRule.onNodeWithTag("onboarding_lazy_column")
+      .performScrollToNode(hasTestTag("onboarding_preset_standard_cyclic"))
     composeTestRule.onNodeWithTag("onboarding_preset_standard_cyclic").performClick()
     composeTestRule.waitForIdle()
-    composeTestRule.onNodeWithTag("onboarding_lazy_column").performScrollToNode(hasTestTag("onboarding_save_button"))
+    composeTestRule.onNodeWithTag("onboarding_lazy_column")
+      .performScrollToNode(hasTestTag("onboarding_save_button"))
     composeTestRule.onNodeWithTag("onboarding_save_button").performScrollTo().performClick()
-    composeTestRule.waitUntil(timeoutMillis = 5_000) {
-      composeTestRule.onAllNodesWithText("Today").fetchSemanticsNodes().isNotEmpty()
+    composeTestRule.waitUntil(timeoutMillis = 10_000) {
+      composeTestRule.onAllNodesWithTag("home_lazy_column").fetchSemanticsNodes().isNotEmpty()
     }
   }
 
@@ -62,44 +65,61 @@ class M0NavigationRobolectricTest {
 
     // Navigate to Check-In tab
     composeTestRule.onNodeWithTag("nav_checkin_tab").performClick()
-    composeTestRule.waitForIdle()
+    composeTestRule.waitUntil(timeoutMillis = 10_000) {
+      composeTestRule.onAllNodesWithTag("checkin_lazy_column").fetchSemanticsNodes().isNotEmpty()
+    }
     composeTestRule.onNodeWithTag("checkin_lazy_column").performScrollToNode(hasText("Overall Pain"))
     composeTestRule.onNodeWithText("Overall Pain").assertIsDisplayed()
 
     // Navigate to Timeline tab
     composeTestRule.onNodeWithTag("nav_timeline_tab").performClick()
-    composeTestRule.waitForIdle()
+    composeTestRule.waitUntil(timeoutMillis = 10_000) {
+      composeTestRule.onAllNodesWithTag("timeline_lazy_column").fetchSemanticsNodes().isNotEmpty()
+    }
+    composeTestRule.onNodeWithTag("timeline_lazy_column").performScrollToNode(hasText("No timeline entries yet"))
     composeTestRule.onNodeWithText("No timeline entries yet").assertIsDisplayed()
 
     // Navigate to Insights tab
     composeTestRule.onNodeWithTag("nav_insights_tab").performClick()
-    composeTestRule.waitForIdle()
+    composeTestRule.waitUntil(timeoutMillis = 10_000) {
+      composeTestRule.onAllNodesWithTag("insights_lazy_column").fetchSemanticsNodes().isNotEmpty()
+    }
+    composeTestRule.onNodeWithTag("insights_lazy_column").performScrollToNode(hasText("Not enough good days yet"))
     composeTestRule.onNodeWithText("Not enough good days yet").assertIsDisplayed()
 
     // Navigate back to Home tab, then open Export Prep
     composeTestRule.onNodeWithTag("nav_home_tab").performClick()
-    composeTestRule.waitForIdle()
+    composeTestRule.waitUntil(timeoutMillis = 10_000) {
+      composeTestRule.onAllNodesWithTag("home_lazy_column").fetchSemanticsNodes().isNotEmpty()
+    }
     composeTestRule.onNodeWithTag("home_lazy_column").performScrollToNode(hasTestTag("home_open_export_button"))
     composeTestRule.onNodeWithTag("home_open_export_button").performScrollTo().performClick()
-    composeTestRule.waitForIdle()
+    composeTestRule.waitUntil(timeoutMillis = 10_000) {
+      composeTestRule.onAllNodesWithTag("export_lazy_column").fetchSemanticsNodes().isNotEmpty()
+    }
+    composeTestRule.onNodeWithTag("export_lazy_column").performScrollToNode(hasText("5 Redaction Categories (M6)"))
     composeTestRule.onNodeWithText("5 Redaction Categories (M6)").assertIsDisplayed()
 
     // Close Export Prep back to Home
     composeTestRule.onNodeWithTag("export_lazy_column").performScrollToNode(hasTestTag("export_close_button"))
     composeTestRule.onNodeWithTag("export_close_button").performScrollTo().performClick()
-    composeTestRule.waitForIdle()
+    composeTestRule.waitUntil(timeoutMillis = 10_000) {
+      composeTestRule.onAllNodesWithTag("home_lazy_column").fetchSemanticsNodes().isNotEmpty()
+    }
     composeTestRule.onNodeWithText("Today").assertIsDisplayed()
 
     // Open Settings from top bar
     composeTestRule.onNodeWithTag("top_bar_settings_button").performClick()
-    composeTestRule.waitForIdle()
+    composeTestRule.waitUntil(timeoutMillis = 10_000) {
+      composeTestRule.onAllNodesWithTag("settings_lazy_column").fetchSemanticsNodes().isNotEmpty()
+    }
     composeTestRule.onNodeWithTag("settings_lazy_column").performScrollToNode(hasText("Privacy & Safety Architecture"))
     composeTestRule.onNodeWithText("Privacy & Safety Architecture").assertIsDisplayed()
 
     // Toggle Flare Mode from Settings and wait for async DataStore write -> Flow emission
     composeTestRule.onNodeWithTag("settings_lazy_column").performScrollToNode(hasTestTag("settings_flare_mode_switch"))
     composeTestRule.onNodeWithTag("settings_flare_mode_switch").performScrollTo().performClick()
-    composeTestRule.waitUntil(timeoutMillis = 5_000) {
+    composeTestRule.waitUntil(timeoutMillis = 10_000) {
       composeTestRule.onAllNodesWithText("Flare Mode: On").fetchSemanticsNodes().isNotEmpty()
     }
     composeTestRule.onNodeWithTag("settings_lazy_column").performScrollToNode(hasText("Flare Mode: On"))

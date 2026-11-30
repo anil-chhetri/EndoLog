@@ -39,6 +39,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -134,7 +135,7 @@ fun RedFlagSafetyDialog(
                 color = MaterialTheme.colorScheme.onSurface,
               )
               Column(
-                modifier = Modifier.testTag("red_flag_summary"),
+                modifier = Modifier.semantics(mergeDescendants = true) {}.testTag("red_flag_summary"),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
               ) {
                 assessment.matches.forEach { match ->

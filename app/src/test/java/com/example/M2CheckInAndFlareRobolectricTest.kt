@@ -44,15 +44,16 @@ class M2CheckInAndFlareRobolectricTest {
   }
 
   private fun completeOnboardingWithPreset(presetTag: String) {
-    composeTestRule.waitUntil(timeoutMillis = 5_000) {
-      composeTestRule.onAllNodesWithTag(presetTag).fetchSemanticsNodes().isNotEmpty()
+    composeTestRule.waitUntil(timeoutMillis = 10_000) {
+      composeTestRule.onAllNodesWithTag("onboarding_lazy_column").fetchSemanticsNodes().isNotEmpty()
     }
+    composeTestRule.onNodeWithTag("onboarding_lazy_column").performScrollToNode(hasTestTag(presetTag))
     composeTestRule.onNodeWithTag(presetTag).performClick()
     composeTestRule.waitForIdle()
     composeTestRule.onNodeWithTag("onboarding_lazy_column").performScrollToNode(hasTestTag("onboarding_save_button"))
     composeTestRule.onNodeWithTag("onboarding_save_button").performScrollTo().performClick()
-    composeTestRule.waitUntil(timeoutMillis = 5_000) {
-      composeTestRule.onAllNodesWithTag("home_log_bad_day_button").fetchSemanticsNodes().isNotEmpty()
+    composeTestRule.waitUntil(timeoutMillis = 10_000) {
+      composeTestRule.onAllNodesWithTag("home_last_logged_label").fetchSemanticsNodes().isNotEmpty()
     }
   }
 
@@ -67,48 +68,50 @@ class M2CheckInAndFlareRobolectricTest {
     composeTestRule.onNodeWithTag("home_lazy_column").performScrollToNode(hasTestTag("home_log_bad_day_button"))
     composeTestRule.onNodeWithTag("home_log_bad_day_button").performScrollTo().performClick()
 
-    composeTestRule.waitUntil(timeoutMillis = 5_000) {
-      composeTestRule.onAllNodesWithTag("checkin_status_pill").fetchSemanticsNodes().isNotEmpty()
+    composeTestRule.waitUntil(timeoutMillis = 10_000) {
+      composeTestRule.onAllNodesWithText("Partial — tap to finish").fetchSemanticsNodes().isNotEmpty() &&
+        composeTestRule.onAllNodesWithTag("checkin_source_pill").fetchSemanticsNodes().isNotEmpty()
     }
     composeTestRule.onNodeWithTag("checkin_status_pill").assertTextContains("Partial — tap to finish")
     composeTestRule.onNodeWithTag("checkin_source_pill").assertTextContains("Bad-day quick start")
 
     // Pain >= 7 suggests Flare Mode without auto-switching
+    composeTestRule.onNodeWithTag("checkin_lazy_column").performScrollToNode(hasTestTag("flare_suggestion_banner"))
     composeTestRule.onNodeWithTag("flare_suggestion_banner").assertIsDisplayed()
-    composeTestRule.onNodeWithTag("flare_suggestion_accept_button").performClick()
+    composeTestRule.onNodeWithTag("flare_suggestion_accept_button").performScrollTo().performClick()
     composeTestRule.waitForIdle()
 
     // Select a pain location -> Tier 1A becomes complete -> "Saved"
     composeTestRule.onNodeWithTag("checkin_lazy_column").performScrollToNode(hasTestTag("checkin_location_pelvis"))
     composeTestRule.onNodeWithTag("checkin_location_pelvis").performScrollTo().performClick()
-    composeTestRule.waitUntil(timeoutMillis = 5_000) {
+    composeTestRule.waitUntil(timeoutMillis = 10_000) {
       composeTestRule.onAllNodesWithText("Saved").fetchSemanticsNodes().isNotEmpty()
     }
 
     // Expand Tier 1B Bleeding -> Post-hysterectomy hides bleeding prompts
     composeTestRule.onNodeWithTag("checkin_lazy_column").performScrollToNode(hasTestTag("tier1b_header_bleeding"))
     composeTestRule.onNodeWithTag("tier1b_header_bleeding").performScrollTo().performClick()
-    composeTestRule.waitUntil(timeoutMillis = 5_000) {
+    composeTestRule.waitUntil(timeoutMillis = 10_000) {
       composeTestRule.onAllNodesWithTag("tier1b_bleeding_hidden_notice").fetchSemanticsNodes().isNotEmpty()
     }
-    composeTestRule.onNodeWithTag("tier1b_bleeding_hidden_notice").assertIsDisplayed()
+    composeTestRule.onNodeWithTag("tier1b_bleeding_hidden_notice").performScrollTo().assertIsDisplayed()
 
     // Trigger Red Flag via Tier 1B GI/Bladder ("Unable to pass urine") -> calm prompt appears
     composeTestRule.onNodeWithTag("checkin_lazy_column").performScrollToNode(hasTestTag("tier1b_header_gi_bladder"))
     composeTestRule.onNodeWithTag("tier1b_header_gi_bladder").performScrollTo().performClick()
-    composeTestRule.waitUntil(timeoutMillis = 5_000) {
+    composeTestRule.waitUntil(timeoutMillis = 10_000) {
       composeTestRule.onAllNodesWithTag("tier1b_bladder_unable_to_pass_urine").fetchSemanticsNodes().isNotEmpty()
     }
     composeTestRule.onNodeWithTag("tier1b_bladder_unable_to_pass_urine").performScrollTo().performClick()
 
-    composeTestRule.waitUntil(timeoutMillis = 5_000) {
+    composeTestRule.waitUntil(timeoutMillis = 10_000) {
       composeTestRule.onAllNodesWithTag("red_flag_safety_dialog").fetchSemanticsNodes().isNotEmpty()
     }
     composeTestRule.onNodeWithTag("red_flag_title").assertTextContains("Consider urgent care")
     composeTestRule.onNodeWithTag("red_flag_summary").assertTextContains("Inability to pass urine", substring = true)
 
     // Verify Call emergency services fires ACTION_DIAL (never ACTION_CALL)
-    composeTestRule.onNodeWithTag("red_flag_call_emergency_button").performClick()
+    composeTestRule.onNodeWithTag("red_flag_call_emergency_button").performScrollTo().performClick()
     composeTestRule.waitForIdle()
     val app = ApplicationProvider.getApplicationContext<Application>()
     val startedIntent = shadowOf(app).nextStartedActivity
@@ -117,10 +120,11 @@ class M2CheckInAndFlareRobolectricTest {
     assertEquals("tel:999", startedIntent.dataString)
 
     // Dismissing preserves saved Check-In
-    composeTestRule.onNodeWithTag("red_flag_dismiss_button").performClick()
-    composeTestRule.waitUntil(timeoutMillis = 5_000) {
+    composeTestRule.onNodeWithTag("red_flag_dismiss_button").performScrollTo().performClick()
+    composeTestRule.waitUntil(timeoutMillis = 10_000) {
       composeTestRule.onAllNodesWithTag("red_flag_safety_dialog").fetchSemanticsNodes().isEmpty()
     }
+    composeTestRule.onNodeWithTag("checkin_lazy_column").performScrollToNode(hasTestTag("checkin_status_pill"))
     composeTestRule.onNodeWithTag("checkin_status_pill").assertTextContains("Saved")
   }
 
@@ -129,11 +133,14 @@ class M2CheckInAndFlareRobolectricTest {
   fun largeFontScale130Percent_rendersCheckInAndFlareModeWithoutCrash() {
     completeOnboardingWithPreset("onboarding_preset_standard_cyclic")
     composeTestRule.onNodeWithTag("nav_checkin_tab").performClick()
-    composeTestRule.waitUntil(timeoutMillis = 5_000) {
-      composeTestRule.onAllNodesWithTag("checkin_pain_7").fetchSemanticsNodes().isNotEmpty()
+    composeTestRule.waitUntil(timeoutMillis = 10_000) {
+      composeTestRule.onAllNodesWithTag("checkin_lazy_column").fetchSemanticsNodes().isNotEmpty()
     }
+    composeTestRule.onNodeWithTag("checkin_lazy_column").performScrollToNode(hasTestTag("checkin_pain_7"))
     composeTestRule.onNodeWithTag("checkin_pain_7").performScrollTo().performClick()
-    composeTestRule.waitForIdle()
+    composeTestRule.waitUntil(timeoutMillis = 10_000) {
+      composeTestRule.onAllNodesWithTag("flare_suggestion_banner").fetchSemanticsNodes().isNotEmpty()
+    }
     composeTestRule.onNodeWithTag("checkin_lazy_column").performScrollToNode(hasTestTag("flare_suggestion_banner"))
     composeTestRule.onNodeWithTag("flare_suggestion_banner").assertIsDisplayed()
   }

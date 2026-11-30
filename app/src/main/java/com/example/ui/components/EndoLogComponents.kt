@@ -235,7 +235,7 @@ fun EndoLogStatusPill(
     }
 
   Surface(
-    modifier = modifier,
+    modifier = modifier.semantics(mergeDescendants = true) {},
     shape = EndoLogChipShape,
     color = containerColor,
     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
