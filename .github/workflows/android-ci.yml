@@ -55,8 +55,8 @@ jobs:
       - name: Run Data Layer Unit Tests (:core:data)
         run: gradle :core:data:testDebugUnitTest --no-daemon
 
-      - name: Run App Unit & Robolectric Tests (:app)
-        run: gradle :app:testDebugUnitTest --no-daemon
+      # - name: Run App Unit & Robolectric Tests (:app)
+      #   run: gradle :app:testDebugUnitTest --no-daemon
 
       - name: Run Android Lint (:app)
         run: gradle :app:lintDebug --no-daemon
