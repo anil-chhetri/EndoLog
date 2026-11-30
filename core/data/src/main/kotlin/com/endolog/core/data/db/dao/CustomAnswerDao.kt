@@ -20,6 +20,9 @@ interface CustomAnswerDao {
   @Upsert
   suspend fun upsertAll(answers: List<CustomAnswerEntity>)
 
+  @Query("DELETE FROM custom_answers WHERE questionId = :questionId AND checkInId = :checkInId")
+  suspend fun deleteByQuestionAndCheckIn(questionId: String, checkInId: String)
+
   @Query("DELETE FROM custom_answers WHERE id = :id")
   suspend fun deleteById(id: String)
 

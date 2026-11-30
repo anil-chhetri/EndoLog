@@ -16,10 +16,10 @@
 | T09 | `work/T09-tier1b-detail-cards.md` | M2 | T08 | Done | Android Eng | 2026-11-30 |
 | T10 | `work/T10-redflag-engine.md` | M2 | T08–T09 | In review | Android Eng | — |
 | T11 | `work/T11-m2-hardening-build2.md` | M2 | T07–T10 | Done | Android Eng | 2026-11-30 |
-| T12 | `work/T12-voice-transcription.md` | M3 | T00, T11 | Not started | — | — |
-| T13 | `work/T13-prompts-autotags.md` | M3 | T12 | Not started | — | — |
-| T14 | `work/T14-custom-questions-topquestion.md` | M3 | T13 | Not started | — | — |
-| T15 | `work/T15-m3-hardening-build3.md` | M3 | T12–T14 | Not started | — | — |
+| T12 | `work/T12-voice-transcription.md` | M3 | T00, T11 | Done | Android Eng | 2026-11-30 |
+| T13 | `work/T13-prompts-autotags.md` | M3 | T12 | Done | Android Eng | 2026-11-30 |
+| T14 | `work/T14-custom-questions-topquestion.md` | M3 | T13 | Done | Android Eng | 2026-11-30 |
+| T15 | `work/T15-m3-hardening-build3.md` | M3 | T12–T14 | Done | Android Eng | 2026-11-30 |
 | T16 | `work/T16-treatment-adherence.md` | M4 | T15 | Not started | — | — |
 | T17 | `work/T17-rescue-meds-reminder.md` | M4 | T16 | Not started | — | — |
 | T18 | `work/T18-surgery-scan-review.md` | M4 | T17 | Not started | — | — |

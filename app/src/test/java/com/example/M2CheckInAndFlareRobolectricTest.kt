@@ -84,6 +84,7 @@ class M2CheckInAndFlareRobolectricTest {
     // Select a pain location -> Tier 1A becomes complete -> "Saved"
     composeTestRule.onNodeWithTag("checkin_lazy_column").performScrollToNode(hasTestTag("checkin_location_pelvis"))
     composeTestRule.onNodeWithTag("checkin_location_pelvis").performScrollTo().performClick()
+    composeTestRule.onNodeWithTag("checkin_lazy_column").performScrollToNode(hasTestTag("checkin_status_pill"))
     composeTestRule.waitUntil(timeoutMillis = 10_000) {
       composeTestRule.onAllNodesWithText("Saved").fetchSemanticsNodes().isNotEmpty()
     }
@@ -138,6 +139,7 @@ class M2CheckInAndFlareRobolectricTest {
     }
     composeTestRule.onNodeWithTag("checkin_lazy_column").performScrollToNode(hasTestTag("checkin_pain_7"))
     composeTestRule.onNodeWithTag("checkin_pain_7").performScrollTo().performClick()
+    composeTestRule.onNodeWithTag("checkin_lazy_column").performScrollToNode(hasTestTag("checkin_status_pill"))
     composeTestRule.waitUntil(timeoutMillis = 10_000) {
       composeTestRule.onAllNodesWithTag("flare_suggestion_banner").fetchSemanticsNodes().isNotEmpty()
     }

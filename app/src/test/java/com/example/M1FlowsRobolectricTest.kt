@@ -1,5 +1,9 @@
 package com.example
 
+import android.app.Application
+import android.app.KeyguardManager
+import android.content.Context
+import android.hardware.biometrics.BiometricManager
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -15,6 +19,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.test.core.app.ApplicationProvider
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
 import dagger.hilt.android.testing.HiltTestApplication
@@ -23,7 +28,10 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadow.api.Shadow
+import org.robolectric.shadows.ShadowBiometricManager
 
 @HiltAndroidTest
 @RunWith(RobolectricTestRunner::class)
@@ -39,6 +47,15 @@ class M1FlowsRobolectricTest {
   @Before
   fun setUp() {
     hiltRule.inject()
+    val app = ApplicationProvider.getApplicationContext<Application>()
+    val keyguard = app.getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
+    shadowOf(keyguard).setIsDeviceSecure(false)
+    val biometricManager = app.getSystemService(BiometricManager::class.java)
+    if (biometricManager != null) {
+      val shadowBiometric = Shadow.extract<ShadowBiometricManager>(biometricManager)
+      shadowBiometric.setCanAuthenticate(false)
+      shadowBiometric.setAuthenticatorType(0)
+    }
   }
 
   @Test

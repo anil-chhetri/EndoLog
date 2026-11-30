@@ -10,6 +10,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -18,6 +22,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.endolog.core.domain.model.CheckIn
 import com.endolog.core.domain.model.Profile
+import com.endolog.core.domain.model.TopQuestion
 import com.endolog.core.domain.state.VisibilityState
 import com.example.R
 import com.example.ui.components.EndoLogCard
@@ -26,6 +31,8 @@ import com.example.ui.components.EndoLogFlareToggleRow
 import com.example.ui.components.EndoLogPrimaryButton
 import com.example.ui.components.EndoLogSecondaryButton
 import com.example.ui.components.EndoLogStatusPill
+import com.example.ui.components.TopQuestionEditorDialog
+import com.example.ui.components.TopQuestionSummaryCard
 import com.example.ui.theme.EndoLogTheme
 import com.example.ui.theme.LocalEndoLogSpacing
 import com.example.ui.theme.TabularNumberStyle
@@ -38,15 +45,43 @@ fun HomeScreen(
   visibilityState: VisibilityState?,
   todayCheckIn: CheckIn?,
   lastLoggedText: String,
+  activeTopQuestion: TopQuestion?,
+  topQuestionValidationError: String?,
   onToggleFlareMode: (Boolean) -> Unit,
   onDismissFlareSuggestion: () -> Unit,
   onOpenCheckIn: () -> Unit,
   onLogBadDay: () -> Unit,
   onOpenExportPrep: () -> Unit,
   onOpenDataBackup: () -> Unit,
+  onSaveTopQuestion: (questionText: String, onSuccess: () -> Unit) -> Unit,
+  onClearTopQuestion: (onComplete: () -> Unit) -> Unit,
+  onClearTopQuestionError: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
   val spacing = LocalEndoLogSpacing.current
+  var showTopQuestionDialog by rememberSaveable { mutableStateOf(false) }
+
+  if (showTopQuestionDialog) {
+    TopQuestionEditorDialog(
+      initialText = activeTopQuestion?.questionText.orEmpty(),
+      hasExistingQuestion = activeTopQuestion != null,
+      validationError = topQuestionValidationError,
+      onSave = { entered ->
+        onSaveTopQuestion(entered) {
+          showTopQuestionDialog = false
+        }
+      },
+      onClear = {
+        onClearTopQuestion {
+          showTopQuestionDialog = false
+        }
+      },
+      onDismiss = {
+        onClearTopQuestionError()
+        showTopQuestionDialog = false
+      },
+    )
+  }
 
   AdaptiveScreenContainer(modifier = modifier) {
     LazyColumn(
@@ -185,23 +220,15 @@ fun HomeScreen(
       }
 
       item(key = "home_top_question") {
-        EndoLogCard(highlighted = true) {
-          Text(
-            text = stringResource(R.string.home_top_question_title),
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSecondaryContainer,
-          )
-          Text(
-            text = stringResource(R.string.home_top_question_empty),
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSecondaryContainer,
-          )
-          Text(
-            text = stringResource(R.string.home_top_question_helper),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-          )
-        }
+        TopQuestionSummaryCard(
+          activeTopQuestion = activeTopQuestion,
+          onEditClick = {
+            onClearTopQuestionError()
+            showTopQuestionDialog = true
+          },
+          buttonTag = "home_top_question_edit_button",
+          questionTag = "home_top_question_text",
+        )
       }
 
       item(key = "home_flare_toggle") {
@@ -237,12 +264,17 @@ private fun HomeScreenLightPreview() {
         visibilityState = null,
         todayCheckIn = null,
         lastLoggedText = "Last logged: 2 days ago",
+        activeTopQuestion = null,
+        topQuestionValidationError = null,
         onToggleFlareMode = {},
         onDismissFlareSuggestion = {},
         onOpenCheckIn = {},
         onLogBadDay = {},
         onOpenExportPrep = {},
         onOpenDataBackup = {},
+        onSaveTopQuestion = { _, _ -> },
+        onClearTopQuestion = {},
+        onClearTopQuestionError = {},
       )
     }
   }

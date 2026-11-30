@@ -59,6 +59,7 @@ import com.endolog.core.domain.config.EmergencyGuidanceConfig
 import com.endolog.core.domain.model.CheckIn
 import com.endolog.core.domain.model.FertilityStatus
 import com.endolog.core.domain.model.Profile
+import com.endolog.core.domain.model.TopQuestion
 import com.endolog.core.domain.state.VisibilityState
 import com.example.R
 import com.example.navigation.CheckInRoute
@@ -327,6 +328,8 @@ fun EndoLogApp(
             visibilityState = loadedState?.visibilityState,
             todayCheckIn = loadedState?.todayCheckIn,
             lastLoggedText = loadedState?.lastLoggedText ?: stringResource(R.string.home_last_logged_placeholder),
+            activeTopQuestion = loadedState?.activeTopQuestion,
+            topQuestionValidationError = loadedState?.topQuestionValidationError,
             emergencyGuidanceConfig = emergencyConfig,
             onToggleFlareMode = viewModel::onToggleFlareMode,
             onDismissFlareSuggestion = viewModel::onDismissFlareSuggestion,
@@ -357,6 +360,9 @@ fun EndoLogApp(
               }
             },
             onUpdateFertilityStatus = viewModel::onUpdateFertilityStatus,
+            onSaveTopQuestion = viewModel::saveTopQuestion,
+            onClearTopQuestion = viewModel::clearTopQuestion,
+            onClearTopQuestionError = viewModel::clearTopQuestionError,
           )
         }
       }
@@ -423,12 +429,17 @@ private fun EndoLogNavHost(
   visibilityState: VisibilityState?,
   todayCheckIn: CheckIn?,
   lastLoggedText: String,
+  activeTopQuestion: TopQuestion?,
+  topQuestionValidationError: String?,
   emergencyGuidanceConfig: EmergencyGuidanceConfig,
   onToggleFlareMode: (Boolean) -> Unit,
   onDismissFlareSuggestion: () -> Unit,
   onLogBadDayFromHome: () -> Unit,
   onToggleBiometricLock: (Boolean) -> Unit,
   onUpdateFertilityStatus: (FertilityStatus) -> Unit,
+  onSaveTopQuestion: (questionText: String, onSuccess: () -> Unit) -> Unit,
+  onClearTopQuestion: (onComplete: () -> Unit) -> Unit,
+  onClearTopQuestionError: () -> Unit,
 ) {
   NavHost(
     navController = navController,
@@ -465,12 +476,17 @@ private fun EndoLogNavHost(
         visibilityState = visibilityState,
         todayCheckIn = todayCheckIn,
         lastLoggedText = lastLoggedText,
+        activeTopQuestion = activeTopQuestion,
+        topQuestionValidationError = topQuestionValidationError,
         onToggleFlareMode = onToggleFlareMode,
         onDismissFlareSuggestion = onDismissFlareSuggestion,
         onOpenCheckIn = { navigateToTopLevel(navController, CheckInRoute) },
         onLogBadDay = onLogBadDayFromHome,
         onOpenExportPrep = { navController.navigate(ExportRoute) },
         onOpenDataBackup = { navController.navigate(DataBackupRoute) },
+        onSaveTopQuestion = onSaveTopQuestion,
+        onClearTopQuestion = onClearTopQuestion,
+        onClearTopQuestionError = onClearTopQuestionError,
       )
     }
 
@@ -501,6 +517,27 @@ private fun EndoLogNavHost(
         onEnableFlareMode = checkInViewModel::acceptFlareSuggestion,
         onDismissFlareSuggestion = checkInViewModel::dismissFlareSuggestion,
         onDismissRedFlagPrompt = checkInViewModel::dismissRedFlagPrompt,
+        onStartVoiceRecording = checkInViewModel::startVoiceRecording,
+        onStopAndSaveVoiceRecording = checkInViewModel::stopAndSaveVoiceRecording,
+        onCancelVoiceRecording = checkInViewModel::cancelVoiceRecording,
+        onMicPermissionDenied = checkInViewModel::onMicPermissionDenied,
+        onUseTextInsteadOfVoice = checkInViewModel::onUseTextInsteadOfVoice,
+        onPlayOrStopVoiceNote = checkInViewModel::playOrStopVoiceNote,
+        onRetryVoiceTranscription = checkInViewModel::retryVoiceTranscription,
+        onDeleteVoiceNote = checkInViewModel::deleteVoiceNote,
+        onStopAudioPlayback = checkInViewModel::stopAudioPlayback,
+        onFreeTextChanged = checkInViewModel::onFreeTextChanged,
+        onFlushFreeText = checkInViewModel::flushFreeTextNote,
+        onRotatePrompt = checkInViewModel::rotatePrompt,
+        onConfirmSuggestedTag = checkInViewModel::confirmSuggestedTag,
+        onDismissSuggestedTag = checkInViewModel::dismissSuggestedTag,
+        onRemoveConfirmedTag = checkInViewModel::removeConfirmedTag,
+        onPinCustomQuestion = checkInViewModel::pinCustomQuestion,
+        onUnpinCustomQuestion = checkInViewModel::unpinCustomQuestion,
+        onClearCustomQuestionError = checkInViewModel::clearCustomQuestionError,
+        onSaveCustomAnswer = checkInViewModel::saveCustomAnswer,
+        onSetTopQuestionFromPrompt = checkInViewModel::setTopQuestionFromPrompt,
+        onClearTopQuestionFeedback = checkInViewModel::clearTopQuestionFeedback,
         onBackHome = { navigateToTopLevel(navController, HomeRoute) },
       )
     }
@@ -517,6 +554,11 @@ private fun EndoLogNavHost(
 
     composable<ExportRoute> {
       ExportPlaceholderScreen(
+        activeTopQuestion = activeTopQuestion,
+        topQuestionValidationError = topQuestionValidationError,
+        onSaveTopQuestion = onSaveTopQuestion,
+        onClearTopQuestion = onClearTopQuestion,
+        onClearTopQuestionError = onClearTopQuestionError,
         onNavigateBack = { navController.popBackStack() },
       )
     }

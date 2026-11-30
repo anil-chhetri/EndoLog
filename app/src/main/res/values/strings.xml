@@ -17,9 +17,9 @@
     <string name="cd_collapse_section">Collapse %1$s section</string>
     <string name="cd_urgent_care_icon">Urgent care notice</string>
 
-    <!-- Build 2 / M2 labels -->
-    <string name="m1_build_badge">Build 2 · Check-In &amp; Flare Mode</string>
-    <string name="m1_build_notice">Build 2 includes Flare Mode low-glare theme, Tier 1A quick-log with immediate partial saves, Same as yesterday, Log a bad day, state-aware Tier 1B detail cards, and the 6-case red-flag safety prompt.</string>
+    <!-- Build 3 / M3 labels -->
+    <string name="m1_build_badge">Build 3 · Tier 2 Capture</string>
+    <string name="m1_build_notice">Build 3 includes Flare Mode low-glare theme, Tier 1A/1B check-in, encrypted voice notes with offline transcription, rotating prompts with editable auto-tags, 1–3 custom pinned questions, and your active Top Question.</string>
 
     <!-- Home -->
     <string name="home_title">EndoLog</string>
@@ -37,7 +37,9 @@
     <string name="home_action_export_prep">Open Export Prep</string>
     <string name="home_top_question_title">Top Question</string>
     <string name="home_top_question_empty">No top question set</string>
-    <string name="home_top_question_helper">Keep one active question ready for your next review (coming in M3).</string>
+    <string name="home_top_question_helper">Keep one active question (max 280 chars) ready for your next review.</string>
+    <string name="home_top_question_set_button">Set Top Question</string>
+    <string name="home_top_question_edit_button">Edit Top Question</string>
     <string name="home_flare_mode_title">Flare Mode</string>
     <string name="home_flare_mode_subtitle">Low glare dark surfaces (#121212), larger targets, reduced density.</string>
     <string name="toggle_state_on">On</string>
@@ -99,7 +101,7 @@
     <string name="dialog_cancel">Cancel</string>
 
     <!-- DB Diagnostics (M1 T02) -->
-    <string name="db_diag_badge">Build 2 Debug · Remove before RC</string>
+    <string name="db_diag_badge">Build 3 Debug · Remove before RC</string>
     <string name="db_diag_title">Encrypted Database Diagnostics</string>
     <string name="db_diag_insert_fixture_button">Insert Sample Encrypted Records</string>
 
@@ -136,6 +138,49 @@
     <string name="checkin_safety_section_helper">Only tap if experiencing any of these right now. Your check-in always saves first.</string>
     <string name="checkin_action_back_home">Back to Home</string>
 
+    <!-- Tier 2 Capture & Custom Tracking (M3 T12–T14) -->
+    <string name="tier2_section_heading">Notes, Voice &amp; Custom Tracking (optional)</string>
+    <string name="tier2_voice_title">Voice Notes (Encrypted Offline)</string>
+    <string name="tier2_voice_helper">Audio is encrypted on this device and transcribed offline when available. Never blocks your check-in.</string>
+    <string name="tier2_voice_record_button">Record voice note</string>
+    <string name="tier2_voice_stop_save_button">Stop &amp; Save</string>
+    <string name="tier2_voice_cancel_button">Discard</string>
+    <string name="tier2_voice_recording_active">Recording encrypted voice note</string>
+    <string name="tier2_voice_open_settings">Open App Settings</string>
+    <string name="tier2_voice_play">Play</string>
+    <string name="tier2_voice_stop">Stop</string>
+    <string name="tier2_voice_delete">Delete</string>
+    <string name="tier2_voice_retry_transcript">Retry transcript</string>
+    <string name="tier2_voice_status_pending">Transcribing offline…</string>
+    <string name="tier2_voice_status_done">Transcribed</string>
+    <string name="tier2_voice_status_saved">Audio saved</string>
+    <string name="mic_rationale_title">Microphone access for voice notes</string>
+    <string name="mic_rationale_body">EndoLog uses your microphone only when you record a voice note. Audio is stored encrypted on this device and transcribed offline when available. You can decline and type notes instead.</string>
+    <string name="mic_rationale_allow">Allow microphone</string>
+    <string name="mic_rationale_text_fallback">Use text instead</string>
+    <string name="tier2_prompt_card_title">Today\'s Prompt &amp; Notes</string>
+    <string name="tier2_prompt_next_button">Next prompt</string>
+    <string name="tier2_free_text_label">Free-text notes (optional)</string>
+    <string name="tier2_free_text_hint">Write anything about symptoms, triggers, or what you want to remember…</string>
+    <string name="tier2_prompt_set_top_question">Set as Top Question</string>
+    <string name="tier2_suggested_tags_title">Suggested Tags (tap to confirm)</string>
+    <string name="tier2_suggested_tags_helper">Detected locally from your notes and transcripts — never applied unless you confirm.</string>
+    <string name="tier2_confirmed_tags_title">Confirmed Tags (tap to remove)</string>
+    <string name="tier2_custom_questions_title">Custom Pinned Questions (1–3)</string>
+    <string name="tier2_custom_questions_empty">Pin up to 3 personal questions (for example, magnesium taken or pelvic physio exercises) to answer here.</string>
+    <string name="tier2_custom_questions_manage">Manage Pinned Questions</string>
+    <string name="tier2_custom_question_dialog_title">Pin Custom Questions (Max 3)</string>
+    <string name="tier2_custom_question_input_label">Question text</string>
+    <string name="tier2_custom_question_type_label">Answer format</string>
+    <string name="tier2_custom_question_pin_button">Pin Question</string>
+    <string name="tier2_custom_question_unpin_button">Unpin</string>
+    <string name="tier2_custom_short_answer_hint">Type a short answer…</string>
+    <string name="top_question_dialog_title">Set Active Top Question</string>
+    <string name="top_question_dialog_helper">One active question appears on Home and Export Prep for your next clinical review (max 280 characters).</string>
+    <string name="top_question_input_label">Your Top Question</string>
+    <string name="top_question_save_action">Save Top Question</string>
+    <string name="top_question_clear_action">Clear Question</string>
+
     <!-- Red-Flag Safety Prompt (M2 T10) -->
     <string name="red_flag_title">Consider urgent care</string>
     <string name="red_flag_saved_reassurance">Your check-in has been saved safely. We are showing this because of what you just logged:</string>
@@ -163,7 +208,7 @@
 
     <!-- Export Prep Placeholder -->
     <string name="export_title">Export Prep</string>
-    <string name="export_subtitle">Granular privacy controls before generating offline clinician PDFs (M6).</string>
+    <string name="export_subtitle">Review your Top Question and upcoming redaction controls before generating offline clinician PDFs (M6).</string>
     <string name="export_toggles_title">5 Redaction Categories (M6)</string>
     <string name="export_toggles_body">Include sexual pain or intimacy logs · Include fertility goals and status · Include mood and anxiety entries · Include free text notes and voice transcripts · Include life events.</string>
     <string name="export_outputs_title">Clinician Outputs</string>
@@ -186,5 +231,5 @@
     <string name="settings_privacy_body">Offline-first in V1.1. SQLCipher AES-256 database with Android Keystore key management, FLAG_SECURE screen privacy, zero cloud sync, zero ads, and zero analytics on clinical data.</string>
     <string name="settings_emergency_title">Regional Emergency Guidance Config</string>
     <string name="settings_emergency_format">Default locale: %1$s (%2$s / %3$s) — configurable; formal clinical/legal sign-off tracked in ISSUE-001.</string>
-    <string name="settings_version_label">App version: %1$s (Build 2 · M2)</string>
+    <string name="settings_version_label">App version: %1$s (Build 3 · M3)</string>
 </resources>

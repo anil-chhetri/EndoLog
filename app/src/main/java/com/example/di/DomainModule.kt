@@ -6,27 +6,39 @@ import com.endolog.core.domain.repository.AppPreferencesRepository
 import com.endolog.core.domain.repository.BackupAndDataControlRepository
 import com.endolog.core.domain.repository.ClinicalDataRepository
 import com.endolog.core.domain.repository.ProfileRepository
+import com.endolog.core.domain.repository.Tier2Repository
 import com.endolog.core.domain.state.StateResolver
+import com.endolog.core.domain.usecase.AddCustomQuestionUseCase
 import com.endolog.core.domain.usecase.ApplySameAsYesterdayUseCase
+import com.endolog.core.domain.usecase.ClearTopQuestionUseCase
 import com.endolog.core.domain.usecase.CompleteOnboardingUseCase
 import com.endolog.core.domain.usecase.CreateEncryptedBackupUseCase
+import com.endolog.core.domain.usecase.DeactivateCustomQuestionUseCase
+import com.endolog.core.domain.usecase.DeleteVoiceNoteUseCase
 import com.endolog.core.domain.usecase.DismissRedFlagPromptUseCase
 import com.endolog.core.domain.usecase.EvaluateAppLockUseCase
 import com.endolog.core.domain.usecase.ExportFullGdprDataUseCase
+import com.endolog.core.domain.usecase.ObserveActiveCustomQuestionsUseCase
+import com.endolog.core.domain.usecase.ObserveActiveTopQuestionUseCase
 import com.endolog.core.domain.usecase.ObserveAppPreferencesUseCase
 import com.endolog.core.domain.usecase.ObserveCheckInByDateUseCase
+import com.endolog.core.domain.usecase.ObserveCustomAnswersUseCase
 import com.endolog.core.domain.usecase.ObserveDatabaseDiagnosticsUseCase
 import com.endolog.core.domain.usecase.ObserveMostRecentCheckInUseCase
 import com.endolog.core.domain.usecase.ObserveProfileUseCase
 import com.endolog.core.domain.usecase.ObserveTreatmentsUseCase
 import com.endolog.core.domain.usecase.ObserveVisibilityStateUseCase
+import com.endolog.core.domain.usecase.ObserveVoiceNotesUseCase
 import com.endolog.core.domain.usecase.PermanentDeleteAllDataUseCase
 import com.endolog.core.domain.usecase.RecordBackgroundTimestampUseCase
 import com.endolog.core.domain.usecase.RestoreEncryptedBackupUseCase
 import com.endolog.core.domain.usecase.SaveCheckInAndEvaluateRedFlagsUseCase
+import com.endolog.core.domain.usecase.SaveCustomAnswerUseCase
+import com.endolog.core.domain.usecase.SaveVoiceNoteUseCase
 import com.endolog.core.domain.usecase.SeedM1VerificationFixtureUseCase
 import com.endolog.core.domain.usecase.SetBiometricLockUseCase
 import com.endolog.core.domain.usecase.SetFlareModeUseCase
+import com.endolog.core.domain.usecase.SetTopQuestionUseCase
 import com.endolog.core.domain.usecase.StartFlareBadDayCheckInUseCase
 import com.endolog.core.domain.usecase.UpdateFertilityStatusUseCase
 import dagger.Module
@@ -177,4 +189,60 @@ object DomainModule {
     repository: ClinicalDataRepository,
     clock: Clock,
   ): DismissRedFlagPromptUseCase = DismissRedFlagPromptUseCase(repository, clock)
+
+  @Provides
+  fun provideObserveVoiceNotesUseCase(
+    repository: Tier2Repository,
+  ): ObserveVoiceNotesUseCase = ObserveVoiceNotesUseCase(repository)
+
+  @Provides
+  fun provideSaveVoiceNoteUseCase(
+    repository: Tier2Repository,
+    clock: Clock,
+  ): SaveVoiceNoteUseCase = SaveVoiceNoteUseCase(repository, clock)
+
+  @Provides
+  fun provideDeleteVoiceNoteUseCase(
+    repository: Tier2Repository,
+  ): DeleteVoiceNoteUseCase = DeleteVoiceNoteUseCase(repository)
+
+  @Provides
+  fun provideObserveActiveCustomQuestionsUseCase(
+    repository: Tier2Repository,
+  ): ObserveActiveCustomQuestionsUseCase = ObserveActiveCustomQuestionsUseCase(repository)
+
+  @Provides
+  fun provideAddCustomQuestionUseCase(
+    repository: Tier2Repository,
+  ): AddCustomQuestionUseCase = AddCustomQuestionUseCase(repository)
+
+  @Provides
+  fun provideDeactivateCustomQuestionUseCase(
+    repository: Tier2Repository,
+  ): DeactivateCustomQuestionUseCase = DeactivateCustomQuestionUseCase(repository)
+
+  @Provides
+  fun provideObserveCustomAnswersUseCase(
+    repository: Tier2Repository,
+  ): ObserveCustomAnswersUseCase = ObserveCustomAnswersUseCase(repository)
+
+  @Provides
+  fun provideSaveCustomAnswerUseCase(
+    repository: Tier2Repository,
+  ): SaveCustomAnswerUseCase = SaveCustomAnswerUseCase(repository)
+
+  @Provides
+  fun provideObserveActiveTopQuestionUseCase(
+    repository: Tier2Repository,
+  ): ObserveActiveTopQuestionUseCase = ObserveActiveTopQuestionUseCase(repository)
+
+  @Provides
+  fun provideSetTopQuestionUseCase(
+    repository: Tier2Repository,
+  ): SetTopQuestionUseCase = SetTopQuestionUseCase(repository)
+
+  @Provides
+  fun provideClearTopQuestionUseCase(
+    repository: Tier2Repository,
+  ): ClearTopQuestionUseCase = ClearTopQuestionUseCase(repository)
 }

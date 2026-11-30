@@ -8,8 +8,12 @@ import com.endolog.core.domain.model.AppPreferences
 import com.endolog.core.domain.model.CheckIn
 import com.endolog.core.domain.model.FertilityStatus
 import com.endolog.core.domain.model.Profile
+import com.endolog.core.domain.model.TopQuestion
+import com.endolog.core.domain.repository.TopQuestionSaveResult
 import com.endolog.core.domain.state.VisibilityState
+import com.endolog.core.domain.usecase.ClearTopQuestionUseCase
 import com.endolog.core.domain.usecase.EvaluateAppLockUseCase
+import com.endolog.core.domain.usecase.ObserveActiveTopQuestionUseCase
 import com.endolog.core.domain.usecase.ObserveAppPreferencesUseCase
 import com.endolog.core.domain.usecase.ObserveCheckInByDateUseCase
 import com.endolog.core.domain.usecase.ObserveMostRecentCheckInUseCase
@@ -18,6 +22,7 @@ import com.endolog.core.domain.usecase.ObserveVisibilityStateUseCase
 import com.endolog.core.domain.usecase.RecordBackgroundTimestampUseCase
 import com.endolog.core.domain.usecase.SetBiometricLockUseCase
 import com.endolog.core.domain.usecase.SetFlareModeUseCase
+import com.endolog.core.domain.usecase.SetTopQuestionUseCase
 import com.endolog.core.domain.usecase.StartFlareBadDayCheckInUseCase
 import com.endolog.core.domain.usecase.UpdateFertilityStatusUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -46,6 +51,8 @@ sealed interface MainUiState {
     val todayCheckIn: CheckIn? = null,
     val lastLoggedText: String = "Last logged: not yet started",
     val shouldSuggestFlareMode: Boolean = false,
+    val activeTopQuestion: TopQuestion? = null,
+    val topQuestionValidationError: String? = null,
   ) : MainUiState {
     val isFlareModeEnabled: Boolean
       get() = preferences.isFlareModeEnabled
@@ -68,6 +75,14 @@ private data class MainCoreBundle(
   val mostRecentCheckIn: CheckIn?,
 )
 
+private data class MainLocalBundle(
+  val isLocked: Boolean,
+  val lockMessage: String?,
+  val flareSuggestionDismissed: Boolean,
+  val activeTopQuestion: TopQuestion?,
+  val topQuestionError: String?,
+)
+
 @HiltViewModel
 class MainViewModel @Inject constructor(
   private val observeAppPreferencesUseCase: ObserveAppPreferencesUseCase,
@@ -75,12 +90,15 @@ class MainViewModel @Inject constructor(
   observeVisibilityStateUseCase: ObserveVisibilityStateUseCase,
   observeCheckInByDateUseCase: ObserveCheckInByDateUseCase,
   observeMostRecentCheckInUseCase: ObserveMostRecentCheckInUseCase,
+  observeActiveTopQuestionUseCase: ObserveActiveTopQuestionUseCase,
   private val setFlareModeUseCase: SetFlareModeUseCase,
   private val setBiometricLockUseCase: SetBiometricLockUseCase,
   private val recordBackgroundTimestampUseCase: RecordBackgroundTimestampUseCase,
   private val evaluateAppLockUseCase: EvaluateAppLockUseCase,
   private val updateFertilityStatusUseCase: UpdateFertilityStatusUseCase,
   private val startFlareBadDayCheckInUseCase: StartFlareBadDayCheckInUseCase,
+  private val setTopQuestionUseCase: SetTopQuestionUseCase,
+  private val clearTopQuestionUseCase: ClearTopQuestionUseCase,
   private val emergencyGuidanceConfig: EmergencyGuidanceConfig,
   private val clock: Clock,
 ) : ViewModel() {
@@ -88,6 +106,7 @@ class MainViewModel @Inject constructor(
   private val isLockedState = MutableStateFlow(false)
   private val lockMessageState = MutableStateFlow<String?>(null)
   private val flareSuggestionDismissedState = MutableStateFlow(false)
+  private val topQuestionErrorState = MutableStateFlow<String?>(null)
   private var hasEvaluatedInitialLaunch = false
 
   private val coreBundle =
@@ -107,13 +126,25 @@ class MainViewModel @Inject constructor(
       )
     }
 
-  val uiState: StateFlow<MainUiState> =
+  private val localBundle =
     combine(
-      coreBundle,
       isLockedState,
       lockMessageState,
       flareSuggestionDismissedState,
-    ) { bundle, isLocked, lockMessage, flareSuggestionDismissed ->
+      observeActiveTopQuestionUseCase(),
+      topQuestionErrorState,
+    ) { isLocked, lockMessage, flareSuggestionDismissed, activeTopQuestion, topQuestionError ->
+      MainLocalBundle(
+        isLocked = isLocked,
+        lockMessage = lockMessage,
+        flareSuggestionDismissed = flareSuggestionDismissed,
+        activeTopQuestion = activeTopQuestion,
+        topQuestionError = topQuestionError,
+      )
+    }
+
+  val uiState: StateFlow<MainUiState> =
+    combine(coreBundle, localBundle) { bundle, local ->
       val prefs = bundle.preferences
       if (!hasEvaluatedInitialLaunch) {
         hasEvaluatedInitialLaunch = true
@@ -126,18 +157,20 @@ class MainViewModel @Inject constructor(
       val suggestFlare =
         (bundle.todayCheckIn?.overallPain ?: 0) >= 7 &&
           !prefs.isFlareModeEnabled &&
-          !flareSuggestionDismissed
+          !local.flareSuggestionDismissed
 
       MainUiState.Loaded(
         preferences = prefs,
         profile = bundle.profile,
         visibilityState = bundle.visibilityState,
         emergencyGuidanceConfig = emergencyGuidanceConfig,
-        isLocked = isLockedState.value || isLocked,
-        lockStatusMessage = lockMessage,
+        isLocked = isLockedState.value || local.isLocked,
+        lockStatusMessage = local.lockMessage,
         todayCheckIn = bundle.todayCheckIn,
         lastLoggedText = LastLoggedFormatter.format(bundle.mostRecentCheckIn?.date, today),
         shouldSuggestFlareMode = suggestFlare,
+        activeTopQuestion = local.activeTopQuestion,
+        topQuestionValidationError = local.topQuestionError,
       ) as MainUiState
     }
       .catch {
@@ -216,5 +249,34 @@ class MainViewModel @Inject constructor(
     viewModelScope.launch {
       updateFertilityStatusUseCase(status)
     }
+  }
+
+  fun saveTopQuestion(
+    questionText: String,
+    onSuccess: () -> Unit = {},
+  ) {
+    viewModelScope.launch {
+      when (val result = setTopQuestionUseCase(questionText)) {
+        is TopQuestionSaveResult.Saved -> {
+          topQuestionErrorState.value = null
+          onSuccess()
+        }
+        is TopQuestionSaveResult.ValidationError -> {
+          topQuestionErrorState.value = result.reason
+        }
+      }
+    }
+  }
+
+  fun clearTopQuestion(onComplete: () -> Unit = {}) {
+    viewModelScope.launch {
+      clearTopQuestionUseCase()
+      topQuestionErrorState.value = null
+      onComplete()
+    }
+  }
+
+  fun clearTopQuestionError() {
+    topQuestionErrorState.value = null
   }
 }

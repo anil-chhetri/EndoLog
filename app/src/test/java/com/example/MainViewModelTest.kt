@@ -13,7 +13,9 @@ import com.endolog.core.domain.repository.AppPreferencesRepository
 import com.endolog.core.domain.repository.ClinicalDataRepository
 import com.endolog.core.domain.repository.ProfileRepository
 import com.endolog.core.domain.state.StateResolver
+import com.endolog.core.domain.usecase.ClearTopQuestionUseCase
 import com.endolog.core.domain.usecase.EvaluateAppLockUseCase
+import com.endolog.core.domain.usecase.ObserveActiveTopQuestionUseCase
 import com.endolog.core.domain.usecase.ObserveAppPreferencesUseCase
 import com.endolog.core.domain.usecase.ObserveCheckInByDateUseCase
 import com.endolog.core.domain.usecase.ObserveMostRecentCheckInUseCase
@@ -23,6 +25,7 @@ import com.endolog.core.domain.usecase.RecordBackgroundTimestampUseCase
 import com.endolog.core.domain.usecase.SaveCheckInAndEvaluateRedFlagsUseCase
 import com.endolog.core.domain.usecase.SetBiometricLockUseCase
 import com.endolog.core.domain.usecase.SetFlareModeUseCase
+import com.endolog.core.domain.usecase.SetTopQuestionUseCase
 import com.endolog.core.domain.usecase.StartFlareBadDayCheckInUseCase
 import com.endolog.core.domain.usecase.UpdateFertilityStatusUseCase
 import com.example.ui.MainUiState
@@ -49,6 +52,8 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -80,6 +85,7 @@ class MainViewModelTest {
     val fakePrefsRepo = FakePreferencesRepository()
     val fakeProfileRepo = FakeProfileRepository()
     val fakeClinicalRepo = FakeClinicalDataRepository()
+    val fakeTier2Repo = FakeTier2Repository(mutableClock)
     val redFlagEvaluator = RedFlagEvaluator()
     val saveUseCase = SaveCheckInAndEvaluateRedFlagsUseCase(fakeClinicalRepo, redFlagEvaluator, mutableClock)
 
@@ -90,12 +96,15 @@ class MainViewModelTest {
         observeVisibilityStateUseCase = ObserveVisibilityStateUseCase(fakeProfileRepo, StateResolver()),
         observeCheckInByDateUseCase = ObserveCheckInByDateUseCase(fakeClinicalRepo),
         observeMostRecentCheckInUseCase = ObserveMostRecentCheckInUseCase(fakeClinicalRepo),
+        observeActiveTopQuestionUseCase = ObserveActiveTopQuestionUseCase(fakeTier2Repo),
         setFlareModeUseCase = SetFlareModeUseCase(fakePrefsRepo),
         setBiometricLockUseCase = SetBiometricLockUseCase(fakePrefsRepo),
         recordBackgroundTimestampUseCase = RecordBackgroundTimestampUseCase(fakePrefsRepo, mutableClock),
         evaluateAppLockUseCase = EvaluateAppLockUseCase(AppLockTimeoutEvaluator(), mutableClock),
         updateFertilityStatusUseCase = UpdateFertilityStatusUseCase(fakeProfileRepo, mutableClock),
         startFlareBadDayCheckInUseCase = StartFlareBadDayCheckInUseCase(fakeClinicalRepo, saveUseCase, mutableClock),
+        setTopQuestionUseCase = SetTopQuestionUseCase(fakeTier2Repo),
+        clearTopQuestionUseCase = ClearTopQuestionUseCase(fakeTier2Repo),
         emergencyGuidanceConfig = EmergencyGuidanceConfig.ukDefault(),
         clock = mutableClock,
       )
@@ -110,6 +119,7 @@ class MainViewModelTest {
     assertFalse(initial.shouldSuggestFlareMode)
     assertEquals("Last logged: not yet started", initial.lastLoggedText)
     assertFalse(initial.isLocked)
+    assertNull(initial.activeTopQuestion)
     assertEquals("GB", initial.emergencyGuidanceConfig.regionCode)
     assertEquals("999", initial.emergencyGuidanceConfig.emergencyNumber)
 
@@ -153,6 +163,26 @@ class MainViewModelTest {
     viewModel.onUnlockSucceeded()
     advanceUntilIdle()
     assertFalse((viewModel.uiState.value as MainUiState.Loaded).isLocked)
+
+    // Top Question: reject 281 chars, accept valid, replace keeps one active, clear sets null
+    viewModel.saveTopQuestion("x".repeat(281))
+    advanceUntilIdle()
+    val errorState = viewModel.uiState.value as MainUiState.Loaded
+    assertNotNull(errorState.topQuestionValidationError)
+    assertNull(errorState.activeTopQuestion)
+
+    viewModel.saveTopQuestion("Should we review pelvic floor physio timing?")
+    advanceUntilIdle()
+    val savedState = viewModel.uiState.value as MainUiState.Loaded
+    assertNull(savedState.topQuestionValidationError)
+    assertEquals(
+      "Should we review pelvic floor physio timing?",
+      savedState.activeTopQuestion?.questionText,
+    )
+
+    viewModel.clearTopQuestion()
+    advanceUntilIdle()
+    assertNull((viewModel.uiState.value as MainUiState.Loaded).activeTopQuestion)
 
     collectJob.cancel()
   }

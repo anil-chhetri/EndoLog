@@ -4,7 +4,7 @@
 Hands-free + open-ended capture without breaking privacy or blocking check-in.
 
 ## Pre-Coding Review Gate (Mandatory)
-- [ ] Review `docs/DATABASE-ER-DIAGRAM.md` (`voice_notes`, `custom_questions`, `custom_answers`, `top_questions`, `check_ins` Tier 2 columns) before coding T12–T15, verifying FK cascade rules and encrypted audio path invariants.
+- [x] Review `docs/DATABASE-ER-DIAGRAM.md` (`voice_notes`, `custom_questions`, `custom_answers`, `top_questions`, `check_ins` Tier 2 columns) before coding T12–T15, verifying FK cascade rules and encrypted audio path invariants.
 
 ## Tasks
 
@@ -47,9 +47,9 @@ Hands-free + open-ended capture without breaking privacy or blocking check-in.
 No modules, no signals, no export. Tier 2 only.
 
 ## Exit Gate
-- [ ] Voice + prompts + tags + custom Qs + Top Question (spec §11 M3)
-- [ ] Airplane-mode voice works or degrades gracefully
-- [ ] work/T12–T15 Done, no P0/P1
+- [x] Voice + prompts + tags + custom Qs + Top Question (spec §11 M3)
+- [x] Airplane-mode voice works or degrades gracefully
+- [x] work/T12–T15 Done, no P0/P1
 
 ## User Test Pack — Build 3
 **Who:** 5 users. **Script:** 1) Record voice note in airplane mode. 2) Deny mic on second run → text fallback. 3) Answer rotating prompt, confirm/remove tags. 4) Pin 2 custom questions, try to pin a 4th. 5) Set Top Question from prompt. **Ask:** Was voice useful during pain? Were suggested tags trustworthy? Was Top Question easy to find? **Report:** issues/.

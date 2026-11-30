@@ -20,6 +20,9 @@ interface VoiceNoteDao {
   @Upsert
   suspend fun upsertAll(voiceNotes: List<VoiceNoteEntity>)
 
+  @Query("SELECT * FROM voice_notes WHERE id = :id LIMIT 1")
+  suspend fun getById(id: String): VoiceNoteEntity?
+
   @Query("DELETE FROM voice_notes WHERE id = :id")
   suspend fun deleteById(id: String)
 

@@ -12,33 +12,52 @@ import com.endolog.core.domain.model.FunctionImpact
 import com.endolog.core.domain.model.OnboardingStatePreset
 import com.endolog.core.domain.model.Profile
 import com.endolog.core.domain.model.Treatment
+import com.endolog.core.data.security.EncryptedAudioStorage
+import com.endolog.core.domain.model.CustomAnswerType
+import com.endolog.core.domain.model.TranscriptStatus
 import com.endolog.core.domain.redflag.RedFlagCase
 import com.endolog.core.domain.redflag.RedFlagEvaluator
 import com.endolog.core.domain.repository.AppPreferencesRepository
 import com.endolog.core.domain.repository.ClinicalDataRepository
 import com.endolog.core.domain.repository.ProfileRepository
 import com.endolog.core.domain.state.StateResolver
+import com.endolog.core.domain.tier2.RotatingPromptProvider
+import com.endolog.core.domain.tier2.VoiceTranscriptResult
+import com.endolog.core.domain.time.AppDispatchers
+import com.endolog.core.domain.usecase.AddCustomQuestionUseCase
 import com.endolog.core.domain.usecase.ApplySameAsYesterdayUseCase
+import com.endolog.core.domain.usecase.DeactivateCustomQuestionUseCase
+import com.endolog.core.domain.usecase.DeleteVoiceNoteUseCase
 import com.endolog.core.domain.usecase.DismissRedFlagPromptUseCase
+import com.endolog.core.domain.usecase.ObserveActiveCustomQuestionsUseCase
 import com.endolog.core.domain.usecase.ObserveAppPreferencesUseCase
 import com.endolog.core.domain.usecase.ObserveCheckInByDateUseCase
+import com.endolog.core.domain.usecase.ObserveCustomAnswersUseCase
 import com.endolog.core.domain.usecase.ObserveMostRecentCheckInUseCase
 import com.endolog.core.domain.usecase.ObserveVisibilityStateUseCase
+import com.endolog.core.domain.usecase.ObserveVoiceNotesUseCase
 import com.endolog.core.domain.usecase.SaveCheckInAndEvaluateRedFlagsUseCase
+import com.endolog.core.domain.usecase.SaveCustomAnswerUseCase
+import com.endolog.core.domain.usecase.SaveVoiceNoteUseCase
 import com.endolog.core.domain.usecase.SetFlareModeUseCase
+import com.endolog.core.domain.usecase.SetTopQuestionUseCase
 import com.endolog.core.domain.usecase.StartFlareBadDayCheckInUseCase
+import com.example.audio.RecordedAudio
 import com.example.ui.CheckInViewModel
 import com.example.ui.Tier1BSection
+import java.io.File
 import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneOffset
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -54,10 +73,15 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class CheckInViewModelTest {
+
+  @get:Rule
+  val tempFolder = TemporaryFolder()
 
   private val testDispatcher = StandardTestDispatcher()
   private val fixedClock = Clock.fixed(Instant.parse("2026-11-30T10:00:00Z"), ZoneOffset.UTC)
@@ -79,15 +103,43 @@ class CheckInViewModelTest {
     clinicalRepo: FakeClinicalRepo,
     prefsRepo: FakePrefsRepo,
     profileRepo: FakeProfileRepo,
+    tier2Repo: FakeTier2Repository = FakeTier2Repository(fixedClock),
+    audioStorage: EncryptedAudioStorage =
+      EncryptedAudioStorage(
+        audioDirectoryProvider = { tempFolder.root },
+        masterKeyCipher = JvmTestMasterKeyCipher(),
+      ),
+    recorder: JvmFakeVoiceRecorder = JvmFakeVoiceRecorder(),
+    player: JvmFakeVoicePlayer = JvmFakeVoicePlayer(),
+    transcriber: JvmFakeSpeechTranscriber = JvmFakeSpeechTranscriber(),
     savedStateHandle: SavedStateHandle = SavedStateHandle(),
   ): CheckInViewModel {
     val redFlagEvaluator = RedFlagEvaluator()
     val saveUseCase = SaveCheckInAndEvaluateRedFlagsUseCase(clinicalRepo, redFlagEvaluator, fixedClock)
+    val dispatchers =
+      AppDispatchers(
+        io = testDispatcher,
+        default = testDispatcher,
+        main = testDispatcher,
+      )
     return CheckInViewModel(
       observeCheckInByDateUseCase = ObserveCheckInByDateUseCase(clinicalRepo),
       observeMostRecentCheckInUseCase = ObserveMostRecentCheckInUseCase(clinicalRepo),
       observeVisibilityStateUseCase = ObserveVisibilityStateUseCase(profileRepo, StateResolver()),
       observeAppPreferencesUseCase = ObserveAppPreferencesUseCase(prefsRepo),
+      observeVoiceNotesUseCase = ObserveVoiceNotesUseCase(tier2Repo),
+      saveVoiceNoteUseCase = SaveVoiceNoteUseCase(tier2Repo, fixedClock),
+      deleteVoiceNoteUseCase = DeleteVoiceNoteUseCase(tier2Repo),
+      observeActiveCustomQuestionsUseCase = ObserveActiveCustomQuestionsUseCase(tier2Repo),
+      addCustomQuestionUseCase = AddCustomQuestionUseCase(tier2Repo),
+      deactivateCustomQuestionUseCase = DeactivateCustomQuestionUseCase(tier2Repo),
+      observeCustomAnswersUseCase = ObserveCustomAnswersUseCase(tier2Repo),
+      saveCustomAnswerUseCase = SaveCustomAnswerUseCase(tier2Repo),
+      setTopQuestionUseCase = SetTopQuestionUseCase(tier2Repo),
+      encryptedAudioStorage = audioStorage,
+      voiceAudioRecorder = recorder,
+      voiceAudioPlayer = player,
+      onDeviceSpeechTranscriber = transcriber,
       saveCheckInAndEvaluateRedFlagsUseCase = saveUseCase,
       applySameAsYesterdayUseCase = ApplySameAsYesterdayUseCase(clinicalRepo, saveUseCase, fixedClock),
       startFlareBadDayCheckInUseCase = StartFlareBadDayCheckInUseCase(clinicalRepo, saveUseCase, fixedClock),
@@ -95,6 +147,7 @@ class CheckInViewModelTest {
       setFlareModeUseCase = SetFlareModeUseCase(prefsRepo),
       redFlagEvaluator = redFlagEvaluator,
       emergencyGuidanceConfig = EmergencyGuidanceConfig.ukDefault(),
+      appDispatchers = dispatchers,
       clock = fixedClock,
       savedStateHandle = savedStateHandle,
     )
@@ -207,6 +260,126 @@ class CheckInViewModelTest {
     vm.toggleRedFlagSymptom(null, true, null, null, null, null)
     advanceUntilIdle()
     assertNotNull(vm.uiState.value.activeRedFlagAssessment)
+
+    collectJob.cancel()
+  }
+
+  @Test
+  fun tier2_voiceNoteEncryptionAndTranscription_promptsAndUserConfirmedTags_andCustomQuestionLimits() = runTest {
+    val clinicalRepo = FakeClinicalRepo()
+    val prefsRepo = FakePrefsRepo()
+    val profileRepo = FakeProfileRepo(OnboardingStatePreset.STANDARD_CYCLIC)
+    val audioStorage =
+      EncryptedAudioStorage(
+        audioDirectoryProvider = { tempFolder.root },
+        masterKeyCipher = JvmTestMasterKeyCipher(),
+      )
+    val tier2Repo =
+      FakeTier2Repository(fixedClock) { fileName ->
+        audioStorage.deleteAudioFile(fileName)
+      }
+    val recorder = JvmFakeVoiceRecorder().apply {
+      nextAudio = RecordedAudio("VOICE_BYTES_72S".encodeToByteArray(), durationSeconds = 72)
+    }
+    val player = JvmFakeVoicePlayer()
+    val transcriber = JvmFakeSpeechTranscriber().apply {
+      nextResult = VoiceTranscriptResult.Done("Pelvic cramping eased with heat pad")
+    }
+
+    val vm =
+      createViewModel(
+        clinicalRepo = clinicalRepo,
+        prefsRepo = prefsRepo,
+        profileRepo = profileRepo,
+        tier2Repo = tier2Repo,
+        audioStorage = audioStorage,
+        recorder = recorder,
+        player = player,
+        transcriber = transcriber,
+      )
+
+    val collectJob = launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect() }
+    advanceUntilIdle()
+
+    // 1. Voice recording > 60s saves encrypted audio + DONE transcript -> tags appear ONLY as suggestions
+    vm.startVoiceRecording()
+    advanceUntilIdle()
+    assertTrue(vm.uiState.value.isRecordingVoice)
+    assertEquals(72, vm.uiState.value.recordingElapsedSeconds)
+
+    vm.stopAndSaveVoiceRecording()
+    advanceUntilIdle()
+    assertFalse(vm.uiState.value.isRecordingVoice)
+    assertEquals(1, vm.uiState.value.voiceNotes.size)
+    val savedNote = vm.uiState.value.voiceNotes.first()
+    assertEquals(72, savedNote.durationSeconds)
+    assertEquals(TranscriptStatus.DONE, savedNote.transcriptStatus)
+    assertTrue(File(tempFolder.root, savedNote.encryptedAudioFileName).exists())
+
+    // Playback decrypts audio cleanly
+    vm.playOrStopVoiceNote(savedNote)
+    advanceUntilIdle()
+    assertEquals(savedNote.id, vm.uiState.value.playingVoiceNoteId)
+    assertEquals("VOICE_BYTES_72S", player.lastPlayedBytes?.decodeToString())
+
+    // Auto-tags suggested from voice transcript MUST NOT be auto-applied to CheckIn.confirmedTags
+    assertTrue(vm.uiState.value.suggestedTags.any { it.label == "Heat pad" })
+    assertTrue(vm.uiState.value.confirmedTags.isEmpty())
+
+    // Explicit user confirm saves tag; remove removes it
+    vm.confirmSuggestedTag("Heat pad")
+    advanceUntilIdle()
+    assertEquals(listOf("Heat pad"), vm.uiState.value.confirmedTags)
+    assertTrue(vm.uiState.value.suggestedTags.none { it.label == "Heat pad" })
+
+    vm.removeConfirmedTag("Heat pad")
+    advanceUntilIdle()
+    assertTrue(vm.uiState.value.confirmedTags.isEmpty())
+
+    // Transcription failure falls back cleanly and keeps encrypted audio
+    transcriber.nextResult = VoiceTranscriptResult.Unavailable
+    vm.startVoiceRecording()
+    vm.stopAndSaveVoiceRecording()
+    advanceUntilIdle()
+    assertEquals(2, vm.uiState.value.voiceNotes.size)
+    assertTrue(vm.uiState.value.voiceNotes.any { it.transcriptStatus == TranscriptStatus.FAILED })
+
+    // Deleting a voice note removes DB row AND encrypted file from disk
+    vm.deleteVoiceNote(savedNote.id)
+    advanceUntilIdle()
+    assertFalse(File(tempFolder.root, savedNote.encryptedAudioFileName).exists())
+
+    // 2. Rotating prompts rotate across 5 and support Set as Top Question on PROMPT_REMEMBER_ID
+    var safetyCount = 0
+    while (vm.uiState.value.activePrompt.id != RotatingPromptProvider.PROMPT_REMEMBER_ID && safetyCount < 10) {
+      vm.rotatePrompt()
+      advanceUntilIdle()
+      safetyCount++
+    }
+    assertEquals(RotatingPromptProvider.PROMPT_REMEMBER_ID, vm.uiState.value.activePrompt.id)
+    vm.setTopQuestionFromPrompt("Ask about pelvic floor physio referral")
+    advanceUntilIdle()
+    assertEquals(
+      "Ask about pelvic floor physio referral",
+      tier2Repo.observeActiveTopQuestion().first()?.questionText,
+    )
+
+    // 3. Custom pinned questions enforce max 3 and persist answers
+    vm.pinCustomQuestion("Magnesium taken", CustomAnswerType.YES_NO)
+    vm.pinCustomQuestion("Pelvic floor exercises", CustomAnswerType.YES_NO)
+    vm.pinCustomQuestion("Pain during intimacy", CustomAnswerType.SCALE_0_10)
+    advanceUntilIdle()
+    assertEquals(3, vm.uiState.value.activeCustomQuestions.size)
+
+    vm.pinCustomQuestion("4th extra question", CustomAnswerType.SHORT_TEXT)
+    advanceUntilIdle()
+    assertNotNull(vm.uiState.value.customQuestionError)
+    assertEquals(3, vm.uiState.value.activeCustomQuestions.size)
+
+    val q1Id = vm.uiState.value.activeCustomQuestions.first().id
+    vm.saveCustomAnswer(q1Id, "Yes")
+    advanceUntilIdle()
+    assertEquals("Yes", vm.uiState.value.customAnswers[q1Id])
 
     collectJob.cancel()
   }

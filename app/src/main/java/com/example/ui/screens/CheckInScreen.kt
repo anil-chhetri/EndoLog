@@ -1,5 +1,15 @@
 package com.example.ui.screens
 
+import android.Manifest
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -14,17 +24,27 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
 import com.endolog.core.domain.checkin.CheckInOptions
 import com.endolog.core.domain.model.BleedingLevel
 import com.endolog.core.domain.model.CheckInSource
+import com.endolog.core.domain.model.CustomAnswerType
 import com.endolog.core.domain.model.FunctionImpact
 import com.endolog.core.domain.model.PainPattern
+import com.endolog.core.domain.model.VoiceNote
 import com.example.R
 import com.example.ui.CheckInUiState
 import com.example.ui.Tier1BSection
@@ -35,6 +55,12 @@ import com.example.ui.components.EndoLogFlareSuggestionBanner
 import com.example.ui.components.EndoLogScaleSelector
 import com.example.ui.components.EndoLogSecondaryButton
 import com.example.ui.components.EndoLogStatusPill
+import com.example.ui.components.ManageCustomQuestionsDialog
+import com.example.ui.components.MicPermissionRationaleDialog
+import com.example.ui.components.Tier2CustomQuestionsCard
+import com.example.ui.components.Tier2PromptAndTagsCard
+import com.example.ui.components.Tier2VoiceCaptureCard
+import com.example.ui.components.TopQuestionEditorDialog
 import com.example.ui.theme.EndoLogTheme
 import com.example.ui.theme.LocalEndoLogSpacing
 import java.time.LocalDate
@@ -73,18 +99,112 @@ fun CheckInScreen(
   onEnableFlareMode: () -> Unit,
   onDismissFlareSuggestion: () -> Unit,
   onDismissRedFlagPrompt: () -> Unit,
+  onStartVoiceRecording: () -> Unit = {},
+  onStopAndSaveVoiceRecording: () -> Unit = {},
+  onCancelVoiceRecording: () -> Unit = {},
+  onMicPermissionDenied: (permanentlyDenied: Boolean) -> Unit = {},
+  onUseTextInsteadOfVoice: () -> Unit = {},
+  onPlayOrStopVoiceNote: (VoiceNote) -> Unit = {},
+  onRetryVoiceTranscription: (VoiceNote) -> Unit = {},
+  onDeleteVoiceNote: (String) -> Unit = {},
+  onStopAudioPlayback: () -> Unit = {},
+  onFreeTextChanged: (String) -> Unit = {},
+  onFlushFreeText: () -> Unit = {},
+  onRotatePrompt: () -> Unit = {},
+  onConfirmSuggestedTag: (String) -> Unit = {},
+  onDismissSuggestedTag: (String) -> Unit = {},
+  onRemoveConfirmedTag: (String) -> Unit = {},
+  onPinCustomQuestion: (String, CustomAnswerType, () -> Unit) -> Unit = { _, _, _ -> },
+  onUnpinCustomQuestion: (String) -> Unit = {},
+  onClearCustomQuestionError: () -> Unit = {},
+  onSaveCustomAnswer: (String, String) -> Unit = { _, _ -> },
+  onSetTopQuestionFromPrompt: (String, () -> Unit) -> Unit = { _, _ -> },
+  onClearTopQuestionFeedback: () -> Unit = {},
   onBackHome: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
   val spacing = LocalEndoLogSpacing.current
+  val context = LocalContext.current
   val checkIn = uiState.todayCheckIn
   val dateFormatted = uiState.todayDate.format(DateTimeFormatter.ofPattern("EEE d MMM yyyy"))
+
+  var showMicRationaleDialog by rememberSaveable { mutableStateOf(false) }
+  var showManageCustomDialog by rememberSaveable { mutableStateOf(false) }
+  var showTopQuestionDialog by rememberSaveable { mutableStateOf(false) }
+
+  val micPermissionLauncher =
+    rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+      if (granted) {
+        onStartVoiceRecording()
+      } else {
+        val activity = context.findActivity()
+        val shouldShowRationale =
+          activity != null &&
+            ActivityCompat.shouldShowRequestPermissionRationale(
+              activity,
+              Manifest.permission.RECORD_AUDIO,
+            )
+        onMicPermissionDenied(!shouldShowRationale)
+      }
+    }
+
+  DisposableEffect(Unit) {
+    onDispose {
+      onFlushFreeText()
+      onStopAudioPlayback()
+    }
+  }
 
   uiState.activeRedFlagAssessment?.let { assessment ->
     RedFlagSafetyDialog(
       assessment = assessment,
       config = uiState.emergencyGuidanceConfig,
       onDismiss = onDismissRedFlagPrompt,
+    )
+  }
+
+  if (showMicRationaleDialog) {
+    MicPermissionRationaleDialog(
+      onAllowClick = {
+        showMicRationaleDialog = false
+        micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+      },
+      onUseTextClick = {
+        showMicRationaleDialog = false
+        onUseTextInsteadOfVoice()
+      },
+      onDismiss = { showMicRationaleDialog = false },
+    )
+  }
+
+  if (showManageCustomDialog) {
+    ManageCustomQuestionsDialog(
+      activeQuestions = uiState.activeCustomQuestions,
+      errorMessage = uiState.customQuestionError,
+      onPinQuestion = onPinCustomQuestion,
+      onUnpinQuestion = onUnpinCustomQuestion,
+      onDismiss = {
+        onClearCustomQuestionError()
+        showManageCustomDialog = false
+      },
+    )
+  }
+
+  if (showTopQuestionDialog) {
+    TopQuestionEditorDialog(
+      initialText = uiState.freeTextNoteInput.trim(),
+      hasExistingQuestion = false,
+      validationError = uiState.topQuestionValidationError,
+      onSave = { entered ->
+        onSetTopQuestionFromPrompt(entered) {
+          showTopQuestionDialog = false
+        }
+      },
+      onClear = { showTopQuestionDialog = false },
+      onDismiss = {
+        onClearTopQuestionFeedback()
+        showTopQuestionDialog = false
+      },
     )
   }
 
@@ -625,6 +745,79 @@ fun CheckInScreen(
         }
       }
 
+      item(key = "checkin_tier2_heading") {
+        Text(
+          text = stringResource(R.string.tier2_section_heading),
+          style = MaterialTheme.typography.titleMedium,
+          color = MaterialTheme.colorScheme.onBackground,
+        )
+      }
+
+      item(key = "checkin_tier2_voice") {
+        Tier2VoiceCaptureCard(
+          voiceNotes = uiState.voiceNotes,
+          isRecording = uiState.isRecordingVoice,
+          elapsedSeconds = uiState.recordingElapsedSeconds,
+          playingNoteId = uiState.playingVoiceNoteId,
+          voiceFeedbackMessage = uiState.voiceFeedbackMessage,
+          micPermissionDeniedPermanently = uiState.micPermissionDeniedPermanently,
+          onRecordClick = {
+            val granted =
+              ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
+                PackageManager.PERMISSION_GRANTED
+            if (granted) {
+              onStartVoiceRecording()
+            } else {
+              showMicRationaleDialog = true
+            }
+          },
+          onStopAndSaveClick = onStopAndSaveVoiceRecording,
+          onCancelRecordingClick = onCancelVoiceRecording,
+          onOpenAppSettingsClick = {
+            val intent =
+              Intent(
+                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                Uri.fromParts("package", context.packageName, null),
+              )
+            runCatching { context.startActivity(intent) }
+          },
+          onPlayOrStopNote = onPlayOrStopVoiceNote,
+          onRetryTranscription = onRetryVoiceTranscription,
+          onDeleteNote = onDeleteVoiceNote,
+        )
+      }
+
+      item(key = "checkin_tier2_prompts_tags") {
+        Tier2PromptAndTagsCard(
+          activePrompt = uiState.activePrompt,
+          freeTextNoteInput = uiState.freeTextNoteInput,
+          suggestedTags = uiState.suggestedTags,
+          confirmedTags = uiState.confirmedTags,
+          topQuestionBannerMessage = uiState.topQuestionBannerMessage,
+          onRotatePrompt = onRotatePrompt,
+          onFreeTextChanged = onFreeTextChanged,
+          onSetTopQuestionFromPrompt = {
+            onClearTopQuestionFeedback()
+            showTopQuestionDialog = true
+          },
+          onConfirmSuggestedTag = onConfirmSuggestedTag,
+          onDismissSuggestedTag = onDismissSuggestedTag,
+          onRemoveConfirmedTag = onRemoveConfirmedTag,
+        )
+      }
+
+      item(key = "checkin_tier2_custom_questions") {
+        Tier2CustomQuestionsCard(
+          activeQuestions = uiState.activeCustomQuestions,
+          answersByQuestionId = uiState.customAnswers,
+          onManageClick = {
+            onClearCustomQuestionError()
+            showManageCustomDialog = true
+          },
+          onSaveAnswer = onSaveCustomAnswer,
+        )
+      }
+
       item(key = "checkin_back_home") {
         EndoLogSecondaryButton(
           text = stringResource(R.string.checkin_action_back_home),
@@ -667,6 +860,13 @@ fun bleedingLabel(level: BleedingLevel): String =
 
 private fun String.toTagSuffix(): String =
   lowercase().replace("[^a-z0-9]+".toRegex(), "_").trim('_')
+
+private tailrec fun Context.findActivity(): Activity? =
+  when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
+  }
 
 @Preview(showBackground = true, name = "Check-In Flare Mode")
 @Composable
