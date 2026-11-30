@@ -1,12 +1,6 @@
 name: EndoLog Android CI & APK Build
 
 on:
-  push:
-    branches: ["**"]
-    tags:
-      - "v*"
-  pull_request:
-    branches: ["**"]
   workflow_dispatch:
     inputs:
       release_tag:
