@@ -3,16 +3,9 @@ name: EndoLog Android CI & APK Build
 on:
   push:
     branches: ["**"]
-    tags:
-      - "v*"
   pull_request:
     branches: ["**"]
   workflow_dispatch:
-    inputs:
-      release_tag:
-        description: "Release tag to create or update (leave empty to use commit SHA)"
-        required: false
-        type: string
 
 jobs:
   verify-and-build-apk:
@@ -101,8 +94,6 @@ jobs:
     needs: verify-and-build-apk
     if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
 
     steps:
       - name: Checkout repository
@@ -168,29 +159,15 @@ jobs:
           SIZE=$(du -h dist/EndoLog-universal-release.apk | awk '{print $1}')
           {
             echo "### EndoLog Release Universal APK Ready"
-            echo "- **Release Asset:** \`EndoLog-universal-release.apk\`"
+            echo "- **Artifact:** \`EndoLog-release-universal-apk\` (\`EndoLog-universal-release.apk\`)"
             echo "- **Size:** $SIZE"
             echo "- **Signing mode:** $SIGNING_MODE"
             echo "- **SHA-256:** \`$SHA256\`"
           } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Resolve Release Tag
-        id: release_meta
-        run: |
-          if [ -n "${{ inputs.release_tag }}" ]; then
-            TAG="${{ inputs.release_tag }}"
-          elif [[ "${{ github.ref }}" == refs/tags/* ]]; then
-            TAG="${{ github.ref_name }}"
-          else
-            TAG="ci-${{ github.sha }}"
-          fi
-          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
-
-      - name: Publish APK to GitHub Releases
-        uses: softprops/action-gh-release@v3
+      - name: Upload Release Universal APK Artifact
+        uses: actions/upload-artifact@v4
         with:
-          tag_name: ${{ steps.release_meta.outputs.tag }}
-          name: EndoLog ${{ steps.release_meta.outputs.tag }}
-          files: dist/EndoLog-universal-release.apk
-          generate_release_notes: true
-          make_latest: false
+          name: EndoLog-release-universal-apk
+          path: dist/EndoLog-universal-release.apk
+          if-no-files-found: error
