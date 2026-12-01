@@ -137,6 +137,7 @@ class KeyManager @Inject constructor(
         keyFile.delete()
       }
       encryptedAudioDirectory().deleteRecursively()
+      File(context.filesDir, EXPORTS_DIR).deleteRecursively()
       runCatching { masterKeyCipher.deleteMasterKey() }
     }
 
@@ -146,5 +147,6 @@ class KeyManager @Inject constructor(
     private const val PASSPHRASE_BYTES = 32
     private const val WRAPPED_KEY_FILE = "keystore_wrapped_db_key.bin"
     private const val ENCRYPTED_AUDIO_DIR = "encrypted_audio"
+    private const val EXPORTS_DIR = "exports"
   }
 }

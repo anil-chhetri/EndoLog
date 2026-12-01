@@ -184,11 +184,13 @@ fun SettingsScreen(
             onClick = onOpenDataBackup,
             tag = "settings_open_data_backup_button",
           )
-          EndoLogSecondaryButton(
-            text = stringResource(R.string.settings_open_db_diag_button),
-            onClick = onOpenDbDiagnostics,
-            tag = "settings_open_db_diag_button",
-          )
+          if (BuildConfig.DEBUG) {
+            EndoLogSecondaryButton(
+              text = stringResource(R.string.settings_open_db_diag_button),
+              onClick = onOpenDbDiagnostics,
+              tag = "settings_open_db_diag_button",
+            )
+          }
         }
       }
 

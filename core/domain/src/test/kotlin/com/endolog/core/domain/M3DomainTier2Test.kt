@@ -96,6 +96,9 @@ class M3DomainTier2Test {
     override fun observeVoiceNotesByCheckIn(checkInId: String): Flow<List<VoiceNote>> =
       MutableStateFlow(emptyList())
 
+    override fun observeAllVoiceNotes(): Flow<List<VoiceNote>> =
+      MutableStateFlow(emptyList())
+
     override suspend fun upsertVoiceNote(voiceNote: VoiceNote) = Unit
     override suspend fun deleteVoiceNote(voiceNoteId: String) = Unit
     override fun observeActiveCustomQuestions(): Flow<List<CustomQuestion>> =

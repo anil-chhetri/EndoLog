@@ -30,10 +30,10 @@
 | T23 | `work/T23-treatment-response-recurrence.md` | M5 | T22 | Done | Android Eng | 2026-12-01 |
 | T24 | `work/T24-triggers-sideeffect-insights.md` | M5 | T23 | Done | Android Eng | 2026-12-01 |
 | T25 | `work/T25-m5-hardening-build5.md` | M5 | T22–T24 | Done | Android Eng | 2026-12-01 |
-| T26 | `work/T26-export-prep-redaction.md` | M6 | T25, T00 | Not started | — | — |
-| T27 | `work/T27-onepage-summary-pdf.md` | M6 | T26 | Not started | — | — |
-| T28 | `work/T28-timeline-pdf-share.md` | M6 | T27 | Not started | — | — |
-| T29 | `work/T29-release-gates-rc.md` | M6 | T26–T28 | Not started | — | — |
+| T26 | `work/T26-export-prep-redaction.md` | M6 | T25, T00 | Done | Android Eng | 2026-12-01 |
+| T27 | `work/T27-onepage-summary-pdf.md` | M6 | T26 | Done | Android Eng | 2026-12-01 |
+| T28 | `work/T28-timeline-pdf-share.md` | M6 | T27 | Done | Android Eng | 2026-12-01 |
+| T29 | `work/T29-release-gates-rc.md` | M6 | T26–T28 | Done | Android Eng | 2026-12-01 |
 | T30 | `work/T30-90day-validation.md` | M7 | T29 | Not started | — | — |
 
 ## How to use this index
@@ -42,3 +42,4 @@
 3. When you finish: change Status → Done, fill Finished date, ensure log file exists.
 4. If a task is blocked: keep Status = In progress, add issue link in your log, do not mark Done.
 5. M5 invariant: Signal Engine logic lives in `:core:domain` with injected `Clock` + `SignalEngineConfig` (no DB migration for threshold changes; descriptive copy only).
+6. M6 invariant: `RedactionEngine` defaults all 5 categories false, freezes `ExportSnapshot` on PDF build, and shares only `FileProvider` `content://` URIs (`exports/`).

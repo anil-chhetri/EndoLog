@@ -18,9 +18,9 @@
     <string name="cd_urgent_care_icon">Urgent care notice</string>
     <string name="cd_checkin_more_actions">More check-in actions</string>
 
-    <!-- Build 5 / M5 labels -->
-    <string name="m1_build_badge">Build 5 · Signal Engine</string>
-    <string name="m1_build_notice">Build 5 adds the offline Signal &amp; Insight Engine (baseline, flares, treatment comparisons, recurrence watch, 72h triggers, and side-effect burden) alongside M1–M4 tracking.</string>
+    <!-- Build 6 / M6 Release Candidate labels -->
+    <string name="m1_build_badge">Build 6 · Release Candidate</string>
+    <string name="m1_build_notice">EndoLog keeps your pain, cycle, treatment, insights, and clinician PDF exports encrypted and offline on this device.</string>
 
     <!-- Home -->
     <string name="home_title">EndoLog</string>
@@ -101,8 +101,8 @@
     <string name="permanent_delete_confirm_action">Permanently Delete</string>
     <string name="dialog_cancel">Cancel</string>
 
-    <!-- DB Diagnostics (M1 T02) -->
-    <string name="db_diag_badge">Build 5 Debug · Remove before RC</string>
+    <!-- DB Diagnostics (M1 T02 — Debug only) -->
+    <string name="db_diag_badge">Debug Only · Hidden in Release</string>
     <string name="db_diag_title">Encrypted Database Diagnostics</string>
     <string name="db_diag_insert_fixture_button">Insert Sample Encrypted Records</string>
 
@@ -250,13 +250,44 @@
     <string name="insights_side_effects_helper">Ranked by frequency and persistence since each treatment started.</string>
     <string name="insights_side_effects_empty">No treatment side effects logged yet.</string>
 
-    <!-- Export Prep Placeholder -->
+    <!-- Export Prep & Redaction (M6 T26-T28) -->
     <string name="export_title">Export Prep</string>
-    <string name="export_subtitle">Review your Top Question and upcoming redaction controls before generating offline clinician PDFs (M6).</string>
-    <string name="export_toggles_title">5 Redaction Categories (M6)</string>
-    <string name="export_toggles_body">Include sexual pain or intimacy logs · Include fertility goals and status · Include mood and anxiety entries · Include free text notes and voice transcripts · Include life events.</string>
-    <string name="export_outputs_title">Clinician Outputs</string>
-    <string name="export_outputs_body">One-Page Clinician Summary (Version A) and 90-Day Visual Timeline (Version B), generated offline with stripped PDF metadata and neutral filenames.</string>
+    <string name="export_offline_badge">Offline · Fail-Closed Redaction</string>
+    <string name="export_subtitle">Choose your date range, review your Top Question, and decide which sensitive categories to include before generating offline clinician PDFs.</string>
+    <string name="export_privacy_warning_title">Before sharing outside EndoLog</string>
+    <string name="export_privacy_warning_body">EndoLog blocks screenshots in-app, strips personal metadata, and uses neutral filenames. Once you share or save a PDF outside EndoLog, that file is controlled by the receiving app or folder.</string>
+    <string name="export_loading">Preparing redacted export preview…</string>
+    <string name="export_range_title">Snapshot Date Range</string>
+    <string name="export_range_window_format">Window: %1$s to %2$s</string>
+    <string name="export_toggles_title">5 Redaction Categories</string>
+    <string name="export_toggles_helper">All 5 start Off. Excluded categories are stripped from PDF content, document metadata, and filenames.</string>
+    <string name="export_toggle_sexual_pain_title">Include sexual pain or intimacy logs</string>
+    <string name="export_toggle_sexual_pain_body">Includes optional sexual pain scores, intimacy tags, and after-sex bleeding markers.</string>
+    <string name="export_toggle_fertility_title">Include fertility goals and status</string>
+    <string name="export_toggle_fertility_body">Includes your fertility status, fertility goals, and Fertility Team care contacts.</string>
+    <string name="export_toggle_mood_title">Include mood and anxiety entries</string>
+    <string name="export_toggle_mood_body">Includes mood/anxiety score summaries and mood-change side-effect entries.</string>
+    <string name="export_toggle_notes_title">Include free-text notes and voice transcripts</string>
+    <string name="export_toggle_notes_body">Includes typed journal notes, surgery/life-event notes, and transcribed voice notes.</string>
+    <string name="export_toggle_life_events_title">Include life events</string>
+    <string name="export_toggle_life_events_body">Includes major stress, travel, illness, or life-event markers on your report and timeline.</string>
+    <string name="export_preview_title">Live Redacted Preview</string>
+    <string name="export_preview_neutral_filenames">Neutral filenames: %1$s · %2$s</string>
+    <string name="export_preview_header_section">Header &amp; Goals</string>
+    <string name="export_preview_symptom_section">Symptom &amp; Impact Snapshot</string>
+    <string name="export_preview_treatment_section">Treatment, Adherence &amp; Relief</string>
+    <string name="export_preview_optional_section">Optional Included Context</string>
+    <string name="export_outputs_title">Clinician PDFs</string>
+    <string name="export_outputs_body">Each PDF freezes your current snapshot at generation time so later edits never alter an already-generated file.</string>
+    <string name="export_generate_summary_button">Generate One-Page Summary (PDF)</string>
+    <string name="export_generate_timeline_button">Generate 90-Day Timeline (PDF)</string>
+    <string name="export_generating_label">Generating PDF offline…</string>
+    <string name="export_version_a_ready_label">Version A · One-Page Clinician Summary ready</string>
+    <string name="export_version_b_ready_label">Version B · 90-Day Visual Timeline ready</string>
+    <string name="export_share_button">Share PDF Safely</string>
+    <string name="export_save_to_folder_button">Save Copy to Chosen Folder</string>
+    <string name="export_share_chooser_title">Share Clinician PDF</string>
+    <string name="export_share_unavailable">No PDF viewer or share app is available on this device.</string>
     <string name="export_action_done">Close Export Prep</string>
 
     <!-- Settings -->
@@ -275,5 +306,5 @@
     <string name="settings_privacy_body">Offline-first in V1.1. SQLCipher AES-256 database with Android Keystore key management, FLAG_SECURE screen privacy, zero cloud sync, zero ads, and zero analytics on clinical data.</string>
     <string name="settings_emergency_title">Regional Emergency Guidance Config</string>
     <string name="settings_emergency_format">Default locale: %1$s (%2$s / %3$s) — configurable; formal clinical/legal sign-off tracked in ISSUE-001.</string>
-    <string name="settings_version_label">App version: %1$s (Build 5 · M5)</string>
+    <string name="settings_version_label">App version: %1$s (Build 6 · RC)</string>
 </resources>

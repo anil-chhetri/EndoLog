@@ -97,8 +97,8 @@ class M0NavigationRobolectricTest {
     composeTestRule.waitUntil(timeoutMillis = 10_000) {
       composeTestRule.onAllNodesWithTag("export_lazy_column").fetchSemanticsNodes().isNotEmpty()
     }
-    composeTestRule.onNodeWithTag("export_lazy_column").performScrollToNode(hasText("5 Redaction Categories (M6)"))
-    composeTestRule.onNodeWithText("5 Redaction Categories (M6)").assertIsDisplayed()
+    composeTestRule.onNodeWithTag("export_lazy_column").performScrollToNode(hasText("5 Redaction Categories"))
+    composeTestRule.onNodeWithText("5 Redaction Categories").assertIsDisplayed()
 
     // Close Export Prep back to Home
     composeTestRule.onNodeWithTag("export_lazy_column").performScrollToNode(hasTestTag("export_close_button"))

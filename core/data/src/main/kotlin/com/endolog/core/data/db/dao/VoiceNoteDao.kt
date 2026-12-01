@@ -11,6 +11,9 @@ interface VoiceNoteDao {
   @Query("SELECT * FROM voice_notes WHERE checkInId = :checkInId ORDER BY createdAt DESC")
   fun observeByCheckIn(checkInId: String): Flow<List<VoiceNoteEntity>>
 
+  @Query("SELECT * FROM voice_notes ORDER BY date DESC, createdAt DESC")
+  fun observeAll(): Flow<List<VoiceNoteEntity>>
+
   @Query("SELECT * FROM voice_notes ORDER BY createdAt DESC")
   suspend fun getAll(): List<VoiceNoteEntity>
 

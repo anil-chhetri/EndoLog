@@ -18,8 +18,8 @@ android {
     applicationId = "com.aistudio.endolog.vnrkqm"
     minSdk = 26
     targetSdk = 36
-    versionCode = 6
-    versionName = "1.0.0-m5"
+    versionCode = 7
+    versionName = "1.0.0-m6-rc1"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }

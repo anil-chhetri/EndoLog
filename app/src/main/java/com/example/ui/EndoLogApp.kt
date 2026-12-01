@@ -73,10 +73,11 @@ import com.example.navigation.SettingsRoute
 import com.example.navigation.TimelineRoute
 import com.example.security.BiometricCapability
 import com.example.security.BiometricLockHelper
+import com.example.BuildConfig
 import com.example.ui.screens.CheckInScreen
 import com.example.ui.screens.DataBackupScreen
 import com.example.ui.screens.DbDiagnosticsScreen
-import com.example.ui.screens.ExportPlaceholderScreen
+import com.example.ui.screens.ExportPrepScreen
 import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.InsightsScreen
 import com.example.ui.screens.LockScreen
@@ -604,9 +605,22 @@ private fun EndoLogNavHost(
     }
 
     composable<ExportRoute> {
-      ExportPlaceholderScreen(
+      val exportViewModel: ExportViewModel = hiltViewModel()
+      val exportState by exportViewModel.uiState.collectAsStateWithLifecycle()
+      ExportPrepScreen(
+        uiState = exportState,
         activeTopQuestion = activeTopQuestion,
         topQuestionValidationError = topQuestionValidationError,
+        onSelectRangePreset = exportViewModel::selectRangePreset,
+        onToggleSexualPain = exportViewModel::toggleSexualPain,
+        onToggleFertility = exportViewModel::toggleFertility,
+        onToggleMoodAndAnxiety = exportViewModel::toggleMoodAndAnxiety,
+        onToggleFreeTextAndVoice = exportViewModel::toggleFreeTextAndVoice,
+        onToggleLifeEvents = exportViewModel::toggleLifeEvents,
+        onGenerateSummary = exportViewModel::generateOnePageSummary,
+        onGenerateTimeline = exportViewModel::generateTimeline,
+        onSavePdfToSaf = exportViewModel::saveGeneratedPdfToSaf,
+        onShareError = exportViewModel::reportShareError,
         onSaveTopQuestion = onSaveTopQuestion,
         onClearTopQuestion = onClearTopQuestion,
         onClearTopQuestionError = onClearTopQuestionError,
@@ -658,12 +672,18 @@ private fun EndoLogNavHost(
     }
 
     composable<DbDiagnosticsRoute> {
-      val diagViewModel: DataAndBackupViewModel = hiltViewModel()
-      val diagState by diagViewModel.uiState.collectAsStateWithLifecycle()
-      DbDiagnosticsScreen(
-        uiState = diagState,
-        onInsertSampleFixture = diagViewModel::insertVerificationFixture,
-      )
+      if (BuildConfig.DEBUG) {
+        val diagViewModel: DataAndBackupViewModel = hiltViewModel()
+        val diagState by diagViewModel.uiState.collectAsStateWithLifecycle()
+        DbDiagnosticsScreen(
+          uiState = diagState,
+          onInsertSampleFixture = diagViewModel::insertVerificationFixture,
+        )
+      } else {
+        LaunchedEffect(Unit) {
+          navController.popBackStack()
+        }
+      }
     }
   }
 }

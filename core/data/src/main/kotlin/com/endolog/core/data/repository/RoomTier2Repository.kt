@@ -41,6 +41,11 @@ class RoomTier2Repository @Inject constructor(
       database.voiceNoteDao().observeByCheckIn(checkInId).map { list -> list.map { it.toDomain() } }
     }
 
+  override fun observeAllVoiceNotes(): Flow<List<VoiceNote>> =
+    databaseProvider.observeWhenAvailable(emptyValue = emptyList()) { database ->
+      database.voiceNoteDao().observeAll().map { list -> list.map { it.toDomain() } }
+    }
+
   override suspend fun upsertVoiceNote(voiceNote: VoiceNote) {
     db().voiceNoteDao().upsert(voiceNote.toEntity())
     logger.event("voice_note_upserted")

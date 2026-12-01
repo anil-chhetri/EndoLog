@@ -627,6 +627,13 @@ class M4LongitudinalModulesRobolectricTest {
       .performTextReplacement("Should we review pelvic physio response?")
     composeTestRule.onNodeWithTag("top_question_save_button").performClick()
     waitForDialogClosed("top_question_editor_dialog")
+    composeTestRule.waitUntil(timeoutMillis = 10_000) {
+      runCatching {
+        composeTestRule.onNodeWithTag("home_top_question_text")
+          .performScrollTo()
+          .assertTextContains("Should we review pelvic physio response?", substring = true)
+      }.isSuccess
+    }
     composeTestRule.onNodeWithTag("home_top_question_text")
       .performScrollTo()
       .assertTextContains("Should we review pelvic physio response?", substring = true)

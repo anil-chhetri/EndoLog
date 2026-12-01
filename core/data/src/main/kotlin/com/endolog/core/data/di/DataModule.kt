@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.preferencesDataStoreFile
 import com.endolog.core.data.backup.SafBackupAndExportRepository
+import com.endolog.core.data.export.AndroidClinicianExportRepository
 import com.endolog.core.data.db.DatabaseOpenHelperFactoryProvider
 import com.endolog.core.data.db.SqlCipherOpenHelperFactoryProvider
 import com.endolog.core.data.log.AndroidAppLogger
@@ -16,6 +17,7 @@ import com.endolog.core.data.repository.RoomProfileRepository
 import com.endolog.core.data.repository.RoomTier2Repository
 import com.endolog.core.data.security.AndroidKeyStoreMasterCipher
 import com.endolog.core.data.security.MasterKeyCipher
+import com.endolog.core.domain.export.ClinicianExportRepository
 import com.endolog.core.domain.log.AppLogger
 import com.endolog.core.domain.repository.AppPreferencesRepository
 import com.endolog.core.domain.repository.BackupAndDataControlRepository
@@ -74,6 +76,12 @@ abstract class DataBindingsModule {
   abstract fun bindBackupAndDataControlRepository(
     impl: SafBackupAndExportRepository,
   ): BackupAndDataControlRepository
+
+  @Binds
+  @Singleton
+  abstract fun bindClinicianExportRepository(
+    impl: AndroidClinicianExportRepository,
+  ): ClinicianExportRepository
 }
 
 @Module

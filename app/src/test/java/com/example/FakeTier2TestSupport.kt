@@ -40,6 +40,8 @@ class FakeTier2Repository(
   override fun observeVoiceNotesByCheckIn(checkInId: String): Flow<List<VoiceNote>> =
     voiceNotesState.map { list -> list.filter { it.checkInId == checkInId } }
 
+  override fun observeAllVoiceNotes(): Flow<List<VoiceNote>> = voiceNotesState
+
   override suspend fun upsertVoiceNote(voiceNote: VoiceNote) {
     val next = voiceNotesState.value.filterNot { it.id == voiceNote.id } + voiceNote
     voiceNotesState.value = next.sortedByDescending { it.createdAt }

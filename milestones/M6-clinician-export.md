@@ -4,7 +4,7 @@
 A clean, structured, offline export a clinician can use in 10–15 min — with privacy before generation.
 
 ## Pre-Coding Review Gate (Mandatory)
-- [ ] Review `docs/DATABASE-ER-DIAGRAM.md` across all clinical tables and redaction-sensitive columns (`sexualPain`, `fertilityStatus`, `mood`/`anxiety`, `freeTextNote`/`voice_notes`, `life_events`) before coding T26–T29.
+- [x] Review `docs/DATABASE-ER-DIAGRAM.md` across all clinical tables and redaction-sensitive columns (`sexualPain`, `fertilityStatus`, `mood`/`anxiety`, `freeTextNote`/`voice_notes`, `life_events`) before coding T26–T29.
 
 ## Tasks
 
@@ -48,11 +48,11 @@ A clean, structured, offline export a clinician can use in 10–15 min — with 
 No post-V1 features: community, AI diagnosis, diet, wearables, predictive forecasting.
 
 ## Exit Gate / Release Gates (§11)
-1. [ ] Export redaction automated test passes
-2. [ ] Accessibility Scanner clean on Home / Check-In / Export
-3. [ ] Clinical / legal sign-off on red-flag copy + emergency guidance
-4. [ ] Play Data Safety form matches actual behaviour
-5. [ ] work/T26–T29 Done
+1. [x] Export redaction automated test passes (`M6ExportRedactionTest`, `M6ClinicianExportRobolectricTest`)
+2. [ ] Accessibility Scanner clean on Home / Check-In / Export (Compose 48dp touch targets, semantics, and `1.3x` font-scale Robolectric checks pass; physical-device Accessibility Scanner pass queued with Build 6 RC User Test Pack)
+3. [ ] Clinical / legal sign-off on red-flag copy + emergency guidance (Open P1: `issues/ISSUE-001-emergency-copy-signoff.md`, plus `issues/ISSUE-002-flare-thresholds-validation.md`)
+4. [x] Play Data Safety form matches actual behaviour (offline-only, `checkNoUnauthorizedNetworkDependencies`, `allowBackup=false`, zero analytics/selling)
+5. [x] work/T26–T29 Done
 
 ## User Test Pack — Build 6 / RC
 **Who:** 5 users + 1–2 clinicians (review PDFs only, no patient data). **Script:** 1) Set Top Question + Top Goals. 2) Toggle all 5 redaction categories off → generate → check nothing redacted appears (search PDF). 3) Toggle on → generate both PDFs. 4) Share via FileProvider. 5) Edit a check-in after generating → old PDF unchanged. **Clinician ask:** Can you use this in 10–15 min? What is missing? What is noise? **Report:** issues/ with PDF + toggles used.

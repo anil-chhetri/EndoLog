@@ -1,6 +1,8 @@
 package com.example.di
 
 import com.endolog.core.domain.config.SignalEngineConfig
+import com.endolog.core.domain.export.ClinicianExportRepository
+import com.endolog.core.domain.export.RedactionEngine
 import com.endolog.core.domain.lock.AppLockTimeoutEvaluator
 import com.endolog.core.domain.redflag.RedFlagEvaluator
 import com.endolog.core.domain.repository.AppPreferencesRepository
@@ -30,6 +32,7 @@ import com.endolog.core.domain.usecase.DeleteVoiceNoteUseCase
 import com.endolog.core.domain.usecase.DismissRedFlagPromptUseCase
 import com.endolog.core.domain.usecase.EvaluateAppLockUseCase
 import com.endolog.core.domain.usecase.ExportFullGdprDataUseCase
+import com.endolog.core.domain.usecase.GenerateClinicianPdfUseCase
 import com.endolog.core.domain.usecase.LogMedicationDoseUseCase
 import com.endolog.core.domain.usecase.LogMedicationReliefUseCase
 import com.endolog.core.domain.usecase.LogSideEffectUseCase
@@ -42,6 +45,7 @@ import com.endolog.core.domain.usecase.ObserveCheckInByDateUseCase
 import com.endolog.core.domain.usecase.ObserveComorbiditiesByDateUseCase
 import com.endolog.core.domain.usecase.ObserveCustomAnswersUseCase
 import com.endolog.core.domain.usecase.ObserveDatabaseDiagnosticsUseCase
+import com.endolog.core.domain.usecase.ObserveExportSnapshotUseCase
 import com.endolog.core.domain.usecase.ObserveInsightsUseCase
 import com.endolog.core.domain.usecase.ObserveLifeEventsUseCase
 import com.endolog.core.domain.usecase.ObserveMedicationDosesUseCase
@@ -449,4 +453,42 @@ object DomainModule {
       clock = clock,
       dispatchers = dispatchers,
     )
+
+  // ---- M6 Clinician Export & Redaction (T26-T28) ----
+
+  @Provides
+  @Singleton
+  fun provideRedactionEngine(
+    stateResolver: StateResolver,
+    signalEngine: SignalEngine,
+    signalEngineConfig: SignalEngineConfig,
+  ): RedactionEngine =
+    RedactionEngine(
+      stateResolver = stateResolver,
+      signalEngine = signalEngine,
+      signalEngineConfig = signalEngineConfig,
+    )
+
+  @Provides
+  fun provideObserveExportSnapshotUseCase(
+    profileRepository: ProfileRepository,
+    tier2Repository: Tier2Repository,
+    longitudinalRepository: LongitudinalRepository,
+    redactionEngine: RedactionEngine,
+    clock: Clock,
+    dispatchers: AppDispatchers,
+  ): ObserveExportSnapshotUseCase =
+    ObserveExportSnapshotUseCase(
+      profileRepository = profileRepository,
+      tier2Repository = tier2Repository,
+      longitudinalRepository = longitudinalRepository,
+      redactionEngine = redactionEngine,
+      clock = clock,
+      dispatchers = dispatchers,
+    )
+
+  @Provides
+  fun provideGenerateClinicianPdfUseCase(
+    exportRepository: ClinicianExportRepository,
+  ): GenerateClinicianPdfUseCase = GenerateClinicianPdfUseCase(exportRepository)
 }

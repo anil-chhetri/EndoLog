@@ -25,6 +25,8 @@ sealed interface TopQuestionSaveResult {
 interface Tier2Repository {
   fun observeVoiceNotesByCheckIn(checkInId: String): Flow<List<VoiceNote>>
 
+  fun observeAllVoiceNotes(): Flow<List<VoiceNote>>
+
   suspend fun upsertVoiceNote(voiceNote: VoiceNote)
 
   suspend fun deleteVoiceNote(voiceNoteId: String)

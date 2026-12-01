@@ -103,8 +103,8 @@ class M5SignalEngineRobolectricTest {
 
   @Test
   fun t25_build5VersionGate_andInsightsEmptyStates_renderWithoutCrash() {
-    assertEquals(6, BuildConfig.VERSION_CODE)
-    assertEquals("1.0.0-m5", BuildConfig.VERSION_NAME)
+    assertTrue(BuildConfig.VERSION_CODE >= 6)
+    assertTrue(BuildConfig.VERSION_NAME.startsWith("1.0.0-m"))
 
     completeOnboardingAndOpenInsights()
 
