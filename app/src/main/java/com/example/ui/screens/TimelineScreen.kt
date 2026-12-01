@@ -33,6 +33,7 @@ import com.endolog.core.domain.model.FunctionImpact
 import com.endolog.core.domain.model.LifeEventType
 import com.endolog.core.domain.model.MedicationDose
 import com.endolog.core.domain.model.MedicationTiming
+import com.endolog.core.domain.model.PhysioLog
 import com.endolog.core.domain.model.PhysioResponse
 import com.endolog.core.domain.model.RegimenType
 import com.endolog.core.domain.model.ScanReview
@@ -147,6 +148,7 @@ fun TimelineScreen(
   ) -> Unit,
   onDeleteCareTeamMember: (String) -> Unit,
   onSavePhysioLog: (
+    existingId: String?,
     date: LocalDate,
     tightnessLevel: Int?,
     painWithExam: Int?,
@@ -160,6 +162,7 @@ fun TimelineScreen(
   onUpdateFertilityStatus: (FertilityStatus) -> Unit,
   // T20
   onSaveLifeEvent: (LocalDate, String, LifeEventType, String?, () -> Unit) -> Unit,
+  onDeleteLifeEvent: (String) -> Unit = {},
   modifier: Modifier = Modifier,
 ) {
   val spacing = LocalEndoLogSpacing.current
@@ -181,6 +184,7 @@ fun TimelineScreen(
   var editingCareMemberId by rememberSaveable { mutableStateOf<String?>(null) }
 
   var showPhysioDialog by rememberSaveable { mutableStateOf(false) }
+  var editingPhysioId by rememberSaveable { mutableStateOf<String?>(null) }
   var showLifeEventDialog by rememberSaveable { mutableStateOf(false) }
 
   val editingTreatment: Treatment? =
@@ -195,6 +199,8 @@ fun TimelineScreen(
     editingScanId?.let { id -> uiState.scanReviews.firstOrNull { it.id == id } }
   val editingCareMember: CareTeamMember? =
     editingCareMemberId?.let { id -> uiState.careTeamMembers.firstOrNull { it.id == id } }
+  val editingPhysio: PhysioLog? =
+    editingPhysioId?.let { id -> uiState.physioLogs.firstOrNull { it.id == id } }
 
   if (showTreatmentDialog) {
     TreatmentEditorDialog(
@@ -343,16 +349,19 @@ fun TimelineScreen(
 
   if (showPhysioDialog) {
     PhysioLogDialog(
+      existing = editingPhysio,
       todayDate = uiState.todayDate,
       validationError = uiState.dialogValidationError,
-      onSave = { date, tightness, examPain, exercisesDone, response, notes ->
-        onSavePhysioLog(date, tightness, examPain, exercisesDone, response, notes) {
+      onSave = { id, date, tightness, examPain, exercisesDone, response, notes ->
+        onSavePhysioLog(id, date, tightness, examPain, exercisesDone, response, notes) {
           showPhysioDialog = false
+          editingPhysioId = null
         }
       },
       onDismiss = {
         onClearDialogError()
         showPhysioDialog = false
+        editingPhysioId = null
       },
     )
   }
@@ -491,6 +500,8 @@ fun TimelineScreen(
                 TimelineItemType.MEDICATION_DOSE,
                 TimelineItemType.SURGERY,
                 TimelineItemType.SCAN_REVIEW,
+                TimelineItemType.PHYSIO,
+                TimelineItemType.COMORBIDITY,
                 TimelineItemType.LIFE_EVENT,
               ).forEach { filterType ->
                 EndoLogChip(
@@ -522,7 +533,11 @@ fun TimelineScreen(
               items = uiState.timelineEntries,
               key = { _, item -> item.id },
             ) { index, entry ->
-              TimelineEntryCard(entry = entry, index = index)
+              TimelineEntryCard(
+                entry = entry,
+                index = index,
+                onDeleteLifeEvent = onDeleteLifeEvent,
+              )
             }
           }
         }
@@ -736,6 +751,7 @@ fun TimelineScreen(
                 text = "Log Physio",
                 onClick = {
                   onClearDialogError()
+                  editingPhysioId = null
                   showPhysioDialog = true
                 },
                 tag = "physio_add_button",
@@ -792,6 +808,11 @@ fun TimelineScreen(
               PhysioLogCard(
                 log = log,
                 index = index,
+                onEditClick = { selected ->
+                  onClearDialogError()
+                  editingPhysioId = selected.id
+                  showPhysioDialog = true
+                },
                 onDeleteClick = onDeletePhysioLog,
               )
             }

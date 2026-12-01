@@ -65,9 +65,9 @@ All long-term data in one place, with honest adherence denominators and a single
 No signals/insights, no export. Modules + Timeline only.
 
 ## Exit Gate
-- [ ] All 8 modules + Life Event + Top Question (spec §11 M4)
-- [ ] Adherence = taken/expected with denominator
-- [ ] work/T16–T21 Done, no P0/P1
+- [x] All 8 modules + Life Event + Top Question (spec §11 M4)
+- [x] Adherence = taken/expected with denominator
+- [x] work/T16–T21 Done, no P0/P1
 
 ## User Test Pack — Build 4
 **Who:** 5 users with at least one treatment + one surgery/scan history. **Script:** 1) Add treatment, log 3 taken + 1 missed → check adherence text. 2) Log 2 rescue doses, enable relief reminder, check lock-screen copy. 3) Add surgery with baseline + scan with escalation plan. 4) Add care team + physio + 2 comorbidity toggles. 5) Add Life Event from Timeline and from Check-In overflow. **Ask:** Which modules did you actually use? What felt like busywork? **Report:** issues/.

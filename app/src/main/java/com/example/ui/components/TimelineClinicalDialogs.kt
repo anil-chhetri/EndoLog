@@ -371,6 +371,7 @@ fun RescueMedicationDialog(
   var wantsReminder by rememberSaveable { mutableStateOf(false) }
   var delayMinutes by rememberSaveable { mutableStateOf(90L) }
   var showNotificationRationale by rememberSaveable { mutableStateOf(false) }
+  var localError by rememberSaveable { mutableStateOf<String?>(null) }
 
   fun hasPostNotificationsPermission(): Boolean =
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -480,14 +481,20 @@ fun RescueMedicationDialog(
       ) {
         OutlinedTextField(
           value = drugName,
-          onValueChange = { drugName = it },
+          onValueChange = {
+            drugName = it
+            localError = null
+          },
           label = { Text(stringResource(R.string.med_input_drug)) },
           singleLine = true,
           modifier = Modifier.fillMaxWidth().testTag("med_drug_input"),
         )
         OutlinedTextField(
           value = doseText,
-          onValueChange = { doseText = it },
+          onValueChange = {
+            doseText = it
+            localError = null
+          },
           label = { Text(stringResource(R.string.med_input_dose)) },
           singleLine = true,
           modifier = Modifier.fillMaxWidth().testTag("med_dose_input"),
@@ -578,9 +585,10 @@ fun RescueMedicationDialog(
             }
           }
         }
-        if (!validationError.isNullOrBlank()) {
+        val combinedError = localError ?: validationError
+        if (!combinedError.isNullOrBlank()) {
           Text(
-            text = validationError,
+            text = combinedError,
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.error,
             modifier = Modifier.testTag("med_dialog_error"),
@@ -591,6 +599,14 @@ fun RescueMedicationDialog(
     confirmButton = {
       Button(
         onClick = {
+          if (drugName.trim().isEmpty()) {
+            localError = "Please enter a medication name."
+            return@Button
+          }
+          if (doseText.trim().isEmpty()) {
+            localError = "Please enter the dose taken."
+            return@Button
+          }
           if (wantsReminder && !hasPostNotificationsPermission()) {
             showNotificationRationale = true
           } else {

@@ -346,6 +346,7 @@ class TimelineViewModel @Inject constructor(
   fun deleteSideEffect(eventId: String) {
     viewModelScope.launch {
       deleteSideEffectUseCase(eventId)
+      localState.update { it.copy(feedbackMessage = "Side effect removed.") }
     }
   }
 
@@ -491,6 +492,7 @@ class TimelineViewModel @Inject constructor(
   fun deleteSurgery(surgeryId: String) {
     viewModelScope.launch {
       deleteSurgeryUseCase(surgeryId)
+      localState.update { it.copy(feedbackMessage = "Surgery record deleted.") }
     }
   }
 
@@ -533,6 +535,7 @@ class TimelineViewModel @Inject constructor(
   fun deleteScanReview(scanReviewId: String) {
     viewModelScope.launch {
       deleteScanReviewUseCase(scanReviewId)
+      localState.update { it.copy(feedbackMessage = "Scan / review deleted.") }
     }
   }
 
@@ -573,6 +576,7 @@ class TimelineViewModel @Inject constructor(
   fun deleteCareTeamMember(memberId: String) {
     viewModelScope.launch {
       deleteCareTeamMemberUseCase(memberId)
+      localState.update { it.copy(feedbackMessage = "Care team member deleted.") }
     }
   }
 
@@ -601,7 +605,15 @@ class TimelineViewModel @Inject constructor(
       ) {
         is LongitudinalSaveResult.Saved -> {
           localState.update {
-            it.copy(dialogValidationError = null, feedbackMessage = "Pelvic physio session saved.")
+            it.copy(
+              dialogValidationError = null,
+              feedbackMessage =
+                if (existingId == null) {
+                  "Pelvic physio session saved."
+                } else {
+                  "Pelvic physio session updated."
+                },
+            )
           }
           onSuccess()
         }
@@ -615,6 +627,7 @@ class TimelineViewModel @Inject constructor(
   fun deletePhysioLog(logId: String) {
     viewModelScope.launch {
       deletePhysioLogUseCase(logId)
+      localState.update { it.copy(feedbackMessage = "Pelvic physio session deleted.") }
     }
   }
 
@@ -676,6 +689,7 @@ class TimelineViewModel @Inject constructor(
   fun deleteLifeEvent(eventId: String) {
     viewModelScope.launch {
       deleteLifeEventUseCase(eventId)
+      localState.update { it.copy(feedbackMessage = "Life event deleted.") }
     }
   }
 }

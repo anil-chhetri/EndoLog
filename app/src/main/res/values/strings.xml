@@ -102,7 +102,7 @@
     <string name="dialog_cancel">Cancel</string>
 
     <!-- DB Diagnostics (M1 T02) -->
-    <string name="db_diag_badge">Build 3 Debug · Remove before RC</string>
+    <string name="db_diag_badge">Build 4 Debug · Remove before RC</string>
     <string name="db_diag_title">Encrypted Database Diagnostics</string>
     <string name="db_diag_insert_fixture_button">Insert Sample Encrypted Records</string>
 

@@ -46,6 +46,7 @@ import kotlin.math.roundToInt
 fun TimelineEntryCard(
   entry: TimelineEntry,
   index: Int,
+  onDeleteLifeEvent: ((String) -> Unit)? = null,
   modifier: Modifier = Modifier,
 ) {
   EndoLogCard(
@@ -82,6 +83,18 @@ fun TimelineEntryCard(
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
       )
+    }
+    if (entry.isLifeEvent && onDeleteLifeEvent != null) {
+      TextButton(
+        onClick = { onDeleteLifeEvent(entry.id.removePrefix("life_")) },
+        modifier =
+          Modifier
+            .defaultMinSize(minHeight = 48.dp)
+            .minimumInteractiveComponentSize()
+            .testTag("timeline_life_event_delete_$index"),
+      ) {
+        Text("Delete")
+      }
     }
   }
 }
@@ -197,7 +210,7 @@ fun TreatmentCard(
         text = "Side effects (${item.sideEffects.size}):",
         style = MaterialTheme.typography.titleSmall,
       )
-      item.sideEffects.take(4).forEachIndexed { seIdx, effect ->
+      item.sideEffects.forEachIndexed { seIdx, effect ->
         Row(
           modifier = Modifier.fillMaxWidth(),
           verticalAlignment = Alignment.CenterVertically,
@@ -400,13 +413,21 @@ fun SurgeryCard(
       OutlinedButton(
         onClick = { onEditClick(surgery) },
         shape = EndoLogButtonShape,
-        modifier = Modifier.defaultMinSize(minHeight = 48.dp).minimumInteractiveComponentSize(),
+        modifier =
+          Modifier
+            .defaultMinSize(minHeight = 48.dp)
+            .minimumInteractiveComponentSize()
+            .testTag("surgery_edit_$index"),
       ) {
         Text("Edit")
       }
       TextButton(
         onClick = { onDeleteClick(surgery.id) },
-        modifier = Modifier.defaultMinSize(minHeight = 48.dp).minimumInteractiveComponentSize(),
+        modifier =
+          Modifier
+            .defaultMinSize(minHeight = 48.dp)
+            .minimumInteractiveComponentSize()
+            .testTag("surgery_delete_$index"),
       ) {
         Text("Delete")
       }
@@ -462,13 +483,21 @@ fun ScanReviewCard(
       OutlinedButton(
         onClick = { onEditClick(scan) },
         shape = EndoLogButtonShape,
-        modifier = Modifier.defaultMinSize(minHeight = 48.dp).minimumInteractiveComponentSize(),
+        modifier =
+          Modifier
+            .defaultMinSize(minHeight = 48.dp)
+            .minimumInteractiveComponentSize()
+            .testTag("scan_edit_$index"),
       ) {
         Text("Edit")
       }
       TextButton(
         onClick = { onDeleteClick(scan.id) },
-        modifier = Modifier.defaultMinSize(minHeight = 48.dp).minimumInteractiveComponentSize(),
+        modifier =
+          Modifier
+            .defaultMinSize(minHeight = 48.dp)
+            .minimumInteractiveComponentSize()
+            .testTag("scan_delete_$index"),
       ) {
         Text("Delete")
       }
@@ -589,13 +618,21 @@ fun CareTeamMemberCard(
       OutlinedButton(
         onClick = { onEditClick(member) },
         shape = EndoLogButtonShape,
-        modifier = Modifier.defaultMinSize(minHeight = 48.dp).minimumInteractiveComponentSize(),
+        modifier =
+          Modifier
+            .defaultMinSize(minHeight = 48.dp)
+            .minimumInteractiveComponentSize()
+            .testTag("care_team_edit_$index"),
       ) {
         Text("Edit")
       }
       TextButton(
         onClick = { onDeleteClick(member.id) },
-        modifier = Modifier.defaultMinSize(minHeight = 48.dp).minimumInteractiveComponentSize(),
+        modifier =
+          Modifier
+            .defaultMinSize(minHeight = 48.dp)
+            .minimumInteractiveComponentSize()
+            .testTag("care_team_delete_$index"),
       ) {
         Text("Delete")
       }
@@ -607,9 +644,10 @@ fun CareTeamMemberCard(
 fun PhysioLogCard(
   log: PhysioLog,
   index: Int,
+  onEditClick: (PhysioLog) -> Unit,
   onDeleteClick: (String) -> Unit,
 ) {
-  EndoLogCard(modifier = Modifier.testTag("physio_card_$index")) {
+  EndoLogCard(modifier = modifierTag(index)) {
     Row(
       modifier = Modifier.fillMaxWidth(),
       horizontalArrangement = Arrangement.SpaceBetween,
@@ -645,14 +683,33 @@ fun PhysioLogCard(
     log.notes?.let {
       Text(text = it, style = MaterialTheme.typography.bodySmall)
     }
-    TextButton(
-      onClick = { onDeleteClick(log.id) },
-      modifier = Modifier.defaultMinSize(minHeight = 48.dp).minimumInteractiveComponentSize(),
-    ) {
-      Text("Delete")
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+      OutlinedButton(
+        onClick = { onEditClick(log) },
+        shape = EndoLogButtonShape,
+        modifier =
+          Modifier
+            .defaultMinSize(minHeight = 48.dp)
+            .minimumInteractiveComponentSize()
+            .testTag("physio_edit_$index"),
+      ) {
+        Text("Edit")
+      }
+      TextButton(
+        onClick = { onDeleteClick(log.id) },
+        modifier =
+          Modifier
+            .defaultMinSize(minHeight = 48.dp)
+            .minimumInteractiveComponentSize()
+            .testTag("physio_delete_$index"),
+      ) {
+        Text("Delete")
+      }
     }
   }
 }
+
+private fun modifierTag(index: Int): Modifier = Modifier.testTag("physio_card_$index")
 
 fun timelineTypeLabel(type: TimelineItemType): String =
   when (type) {

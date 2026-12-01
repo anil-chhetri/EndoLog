@@ -586,24 +586,14 @@ private fun EndoLogNavHost(
         onDeleteScanReview = timelineViewModel::deleteScanReview,
         onSaveCareTeamMember = timelineViewModel::saveCareTeamMember,
         onDeleteCareTeamMember = timelineViewModel::deleteCareTeamMember,
-        onSavePhysioLog = { date, tightness, examPain, exercisesDone, response, notes, onSuccess ->
-          timelineViewModel.savePhysioLog(
-            existingId = null,
-            date = date,
-            tightnessLevel = tightness,
-            painWithExam = examPain,
-            exercisesDone = exercisesDone,
-            response = response,
-            notes = notes,
-            onSuccess = onSuccess,
-          )
-        },
+        onSavePhysioLog = timelineViewModel::savePhysioLog,
         onDeletePhysioLog = timelineViewModel::deletePhysioLog,
         onToggleComorbidityFlare = { condition, flaring ->
           timelineViewModel.toggleComorbidityFlare(condition, flaring)
         },
         onUpdateFertilityStatus = timelineViewModel::updateFertilityStatus,
         onSaveLifeEvent = timelineViewModel::saveLifeEvent,
+        onDeleteLifeEvent = timelineViewModel::deleteLifeEvent,
       )
     }
 

@@ -373,4 +373,271 @@ class M4LongitudinalModulesRobolectricTest {
     waitAndScrollToTimelineNode("timeline_tab_care_health")
     composeTestRule.onNodeWithTag("timeline_tab_care_health").performScrollTo().assertIsDisplayed()
   }
+
+  @Test
+  fun t21_build4VersionGate_emptyStates_crudEditDelete_medValidation_andTimelineFilters() {
+    assertEquals(5, BuildConfig.VERSION_CODE)
+    assertEquals("1.0.0-m4", BuildConfig.VERSION_NAME)
+
+    val app = ApplicationProvider.getApplicationContext<Application>()
+    shadowOf(app).denyPermissions(Manifest.permission.POST_NOTIFICATIONS)
+
+    completeOnboardingAndOpenTimeline()
+
+    // 1. Empty states across all module tabs
+    waitAndScrollToTimelineNode("timeline_empty_card")
+
+    waitAndScrollToTimelineNode("timeline_tab_treatments")
+    composeTestRule.onNodeWithTag("timeline_tab_treatments").performScrollTo().performClick()
+    waitAndScrollToTimelineNode("treatments_empty_card")
+
+    // Add PRN treatment -> verify count-only (no %), log 1 taken, add + remove side effect
+    waitAndScrollToTimelineNode("treatment_add_button")
+    composeTestRule.onNodeWithTag("treatment_add_button").performScrollTo().performClick()
+    composeTestRule.waitUntil(timeoutMillis = 10_000) {
+      composeTestRule.onAllNodesWithTag("treatment_editor_dialog").fetchSemanticsNodes().isNotEmpty()
+    }
+    composeTestRule.onNodeWithTag("treatment_name_input").performScrollTo().performTextReplacement("Buscopan")
+    composeTestRule.onNodeWithTag("treatment_dose_input").performScrollTo().performTextReplacement("10 mg PRN")
+    composeTestRule.onNodeWithTag("treatment_regimen_prn").performScrollTo().performClick()
+    composeTestRule.onNodeWithTag("treatment_save_button").performClick()
+    waitForDialogClosed("treatment_editor_dialog")
+    waitAndScrollToTimelineNode("treatment_adherence_0")
+    composeTestRule.onNodeWithTag("treatment_adherence_0")
+      .assertTextContains("0 doses logged (PRN — no adherence target)", substring = true)
+
+    waitAndScrollToTimelineNode("treatment_log_taken_0")
+    composeTestRule.onNodeWithTag("treatment_log_taken_0").performScrollTo().performClick()
+    composeTestRule.waitUntil(timeoutMillis = 10_000) {
+      composeTestRule.onAllNodesWithText("1 dose logged (PRN — no adherence target)", substring = true)
+        .fetchSemanticsNodes().isNotEmpty()
+    }
+
+    waitAndScrollToTimelineNode("treatment_add_side_effect_0")
+    composeTestRule.onNodeWithTag("treatment_add_side_effect_0").performScrollTo().performClick()
+    composeTestRule.waitUntil(timeoutMillis = 10_000) {
+      composeTestRule.onAllNodesWithTag("side_effect_dialog").fetchSemanticsNodes().isNotEmpty()
+    }
+    composeTestRule.onNodeWithTag("side_effect_save_button").performClick()
+    waitForDialogClosed("side_effect_dialog")
+    waitAndScrollToTimelineNode("treatment_se_del_0_0")
+    composeTestRule.onNodeWithTag("treatment_se_del_0_0").performScrollTo().performClick()
+    composeTestRule.waitUntil(timeoutMillis = 10_000) {
+      composeTestRule.onAllNodesWithTag("treatment_se_del_0_0").fetchSemanticsNodes().isEmpty()
+    }
+
+    // 2. Rescue Meds empty state + pre-permission blank validation + add/delete
+    waitAndScrollToTimelineNode("timeline_tab_meds")
+    composeTestRule.onNodeWithTag("timeline_tab_meds").performScrollTo().performClick()
+    waitAndScrollToTimelineNode("rescue_meds_empty_card")
+
+    waitAndScrollToTimelineNode("rescue_med_add_button")
+    composeTestRule.onNodeWithTag("rescue_med_add_button").performScrollTo().performClick()
+    composeTestRule.waitUntil(timeoutMillis = 10_000) {
+      composeTestRule.onAllNodesWithTag("rescue_med_dialog").fetchSemanticsNodes().isNotEmpty()
+    }
+    // Enable reminder on blank fields -> should show validation error, NOT notification rationale
+    composeTestRule.onNodeWithTag("med_reminder_switch").performScrollTo().performClick()
+    composeTestRule.onNodeWithTag("med_save_button").performClick()
+    composeTestRule.waitUntil(timeoutMillis = 10_000) {
+      composeTestRule.onAllNodesWithTag("med_dialog_error").fetchSemanticsNodes().isNotEmpty()
+    }
+    assertTrue(
+      composeTestRule.onAllNodesWithTag("notification_rationale_dialog").fetchSemanticsNodes().isEmpty(),
+    )
+    composeTestRule.onNodeWithTag("med_reminder_switch").performScrollTo().performClick()
+    composeTestRule.onNodeWithTag("med_drug_input").performScrollTo().performTextReplacement("Paracetamol")
+    composeTestRule.onNodeWithTag("med_dose_input").performScrollTo().performTextReplacement("1000 mg")
+    composeTestRule.onNodeWithTag("med_save_button").performClick()
+    waitForDialogClosed("rescue_med_dialog")
+    waitAndScrollToTimelineNode("rescue_med_delete_0")
+    composeTestRule.onNodeWithTag("rescue_med_delete_0").performScrollTo().performClick()
+    waitAndScrollToTimelineNode("rescue_meds_empty_card")
+
+    // 3. Surgery & Scans empty states + Edit + Delete
+    waitAndScrollToTimelineNode("timeline_tab_surgery_scans")
+    composeTestRule.onNodeWithTag("timeline_tab_surgery_scans").performScrollTo().performClick()
+    waitAndScrollToTimelineNode("surgeries_empty_card")
+    waitAndScrollToTimelineNode("scans_empty_card")
+
+    waitAndScrollToTimelineNode("surgery_add_button")
+    composeTestRule.onNodeWithTag("surgery_add_button").performScrollTo().performClick()
+    composeTestRule.waitUntil(timeoutMillis = 10_000) {
+      composeTestRule.onAllNodesWithTag("surgery_editor_dialog").fetchSemanticsNodes().isNotEmpty()
+    }
+    composeTestRule.onNodeWithTag("surgery_procedure_input").performScrollTo().performTextReplacement("Diagnostic laparoscopy")
+    composeTestRule.onNodeWithTag("surgery_save_button").performClick()
+    waitForDialogClosed("surgery_editor_dialog")
+    waitAndScrollToTimelineNode("surgery_edit_0")
+    composeTestRule.onNodeWithTag("surgery_edit_0").performScrollTo().performClick()
+    composeTestRule.waitUntil(timeoutMillis = 10_000) {
+      composeTestRule.onAllNodesWithTag("surgery_editor_dialog").fetchSemanticsNodes().isNotEmpty()
+    }
+    composeTestRule.onNodeWithTag("surgery_procedure_input").performScrollTo().performTextReplacement("Excision laparoscopy updated")
+    composeTestRule.onNodeWithTag("surgery_save_button").performClick()
+    waitForDialogClosed("surgery_editor_dialog")
+    composeTestRule.waitUntil(timeoutMillis = 10_000) {
+      composeTestRule.onAllNodesWithText("Excision laparoscopy updated", substring = true)
+        .fetchSemanticsNodes().isNotEmpty()
+    }
+    waitAndScrollToTimelineNode("surgery_delete_0")
+    composeTestRule.onNodeWithTag("surgery_delete_0").performScrollTo().performClick()
+    waitAndScrollToTimelineNode("surgeries_empty_card")
+
+    waitAndScrollToTimelineNode("scan_add_button")
+    composeTestRule.onNodeWithTag("scan_add_button").performScrollTo().performClick()
+    composeTestRule.waitUntil(timeoutMillis = 10_000) {
+      composeTestRule.onAllNodesWithTag("scan_review_editor_dialog").fetchSemanticsNodes().isNotEmpty()
+    }
+    composeTestRule.onNodeWithTag("scan_cyst_size_input").performScrollTo().performTextReplacement("28")
+    composeTestRule.onNodeWithTag("scan_save_button").performClick()
+    waitForDialogClosed("scan_review_editor_dialog")
+    waitAndScrollToTimelineNode("scan_edit_0")
+    composeTestRule.onNodeWithTag("scan_edit_0").performScrollTo().performClick()
+    composeTestRule.waitUntil(timeoutMillis = 10_000) {
+      composeTestRule.onAllNodesWithTag("scan_review_editor_dialog").fetchSemanticsNodes().isNotEmpty()
+    }
+    composeTestRule.onNodeWithTag("scan_cyst_size_input").performScrollTo().performTextReplacement("31")
+    composeTestRule.onNodeWithTag("scan_save_button").performClick()
+    waitForDialogClosed("scan_review_editor_dialog")
+    composeTestRule.waitUntil(timeoutMillis = 10_000) {
+      composeTestRule.onAllNodesWithText("Cyst size: 31 mm", substring = true)
+        .fetchSemanticsNodes().isNotEmpty()
+    }
+    waitAndScrollToTimelineNode("scan_delete_0")
+    composeTestRule.onNodeWithTag("scan_delete_0").performScrollTo().performClick()
+    waitAndScrollToTimelineNode("scans_empty_card")
+
+    // 4. Care & Health empty states + Care Team Edit/Delete + Physio Edit + Comorbidity flare
+    waitAndScrollToTimelineNode("timeline_tab_care_health")
+    composeTestRule.onNodeWithTag("timeline_tab_care_health").performScrollTo().performClick()
+    waitAndScrollToTimelineNode("care_team_empty_card")
+    waitAndScrollToTimelineNode("physio_empty_card")
+
+    waitAndScrollToTimelineNode("care_team_add_button")
+    composeTestRule.onNodeWithTag("care_team_add_button").performScrollTo().performClick()
+    composeTestRule.waitUntil(timeoutMillis = 10_000) {
+      composeTestRule.onAllNodesWithTag("care_team_editor_dialog").fetchSemanticsNodes().isNotEmpty()
+    }
+    composeTestRule.onNodeWithTag("care_team_name_input").performScrollTo().performTextReplacement("Dr Pat")
+    composeTestRule.onNodeWithTag("care_team_save_button").performClick()
+    waitForDialogClosed("care_team_editor_dialog")
+    waitAndScrollToTimelineNode("care_team_edit_0")
+    composeTestRule.onNodeWithTag("care_team_edit_0").performScrollTo().performClick()
+    composeTestRule.waitUntil(timeoutMillis = 10_000) {
+      composeTestRule.onAllNodesWithTag("care_team_editor_dialog").fetchSemanticsNodes().isNotEmpty()
+    }
+    composeTestRule.onNodeWithTag("care_team_name_input").performScrollTo().performTextReplacement("Dr Pat Specialist")
+    composeTestRule.onNodeWithTag("care_team_save_button").performClick()
+    waitForDialogClosed("care_team_editor_dialog")
+    composeTestRule.waitUntil(timeoutMillis = 10_000) {
+      composeTestRule.onAllNodesWithText("Dr Pat Specialist", substring = true)
+        .fetchSemanticsNodes().isNotEmpty()
+    }
+    waitAndScrollToTimelineNode("care_team_delete_0")
+    composeTestRule.onNodeWithTag("care_team_delete_0").performScrollTo().performClick()
+    waitAndScrollToTimelineNode("care_team_empty_card")
+
+    waitAndScrollToTimelineNode("physio_add_button")
+    composeTestRule.onNodeWithTag("physio_add_button").performScrollTo().performClick()
+    composeTestRule.waitUntil(timeoutMillis = 10_000) {
+      composeTestRule.onAllNodesWithTag("physio_log_dialog").fetchSemanticsNodes().isNotEmpty()
+    }
+    composeTestRule.onNodeWithTag("physio_notes_input").performScrollTo().performTextReplacement("Initial session")
+    composeTestRule.onNodeWithTag("physio_save_button").performClick()
+    waitForDialogClosed("physio_log_dialog")
+    waitAndScrollToTimelineNode("physio_edit_0")
+    composeTestRule.onNodeWithTag("physio_edit_0").performScrollTo().performClick()
+    composeTestRule.waitUntil(timeoutMillis = 10_000) {
+      composeTestRule.onAllNodesWithTag("physio_log_dialog").fetchSemanticsNodes().isNotEmpty()
+    }
+    composeTestRule.onNodeWithTag("physio_notes_input").performScrollTo().performTextReplacement("Updated physio notes")
+    composeTestRule.onNodeWithTag("physio_save_button").performClick()
+    waitForDialogClosed("physio_log_dialog")
+    composeTestRule.waitUntil(timeoutMillis = 10_000) {
+      composeTestRule.onAllNodesWithText("Updated physio notes", substring = true)
+        .fetchSemanticsNodes().isNotEmpty()
+    }
+
+    waitAndScrollToTimelineNode("comorbidity_toggle_ibs")
+    composeTestRule.onNodeWithTag("comorbidity_toggle_ibs").performScrollTo().performClick()
+
+    // 5. Life event add + Timeline filter chips (Physio & Comorbidity) + Life event delete
+    waitAndScrollToTimelineNode("timeline_add_life_event_button")
+    composeTestRule.onNodeWithTag("timeline_add_life_event_button").performScrollTo().performClick()
+    composeTestRule.waitUntil(timeoutMillis = 10_000) {
+      composeTestRule.onAllNodesWithTag("life_event_dialog").fetchSemanticsNodes().isNotEmpty()
+    }
+    composeTestRule.onNodeWithTag("life_event_title_input").performScrollTo().performTextReplacement("Travel day")
+    composeTestRule.onNodeWithTag("life_event_type_travel").performScrollTo().performClick()
+    composeTestRule.onNodeWithTag("life_event_save_button").performClick()
+    waitForDialogClosed("life_event_dialog")
+
+    waitAndScrollToTimelineNode("timeline_tab_timeline")
+    composeTestRule.onNodeWithTag("timeline_tab_timeline").performScrollTo().performClick()
+
+    // Filter by Physio
+    waitAndScrollToTimelineNode("timeline_filter_physio")
+    composeTestRule.onNodeWithTag("timeline_filter_physio").performScrollTo().performClick()
+    composeTestRule.waitUntil(timeoutMillis = 10_000) {
+      runCatching {
+        composeTestRule.onNodeWithTag("timeline_lazy_column")
+          .performScrollToNode(hasText("Updated physio notes", substring = true))
+      }.isSuccess
+    }
+
+    // Filter by Comorbidity
+    waitAndScrollToTimelineNode("timeline_filter_comorbidity")
+    composeTestRule.onNodeWithTag("timeline_filter_comorbidity").performScrollTo().performClick()
+    composeTestRule.waitUntil(timeoutMillis = 10_000) {
+      runCatching {
+        composeTestRule.onNodeWithTag("timeline_lazy_column")
+          .performScrollToNode(hasText("IBS", substring = true))
+      }.isSuccess
+    }
+
+    // Filter by Life Event and delete it
+    waitAndScrollToTimelineNode("timeline_filter_life_event")
+    composeTestRule.onNodeWithTag("timeline_filter_life_event").performScrollTo().performClick()
+    waitAndScrollToTimelineNode("timeline_life_event_delete_0")
+    composeTestRule.onNodeWithTag("timeline_life_event_delete_0").performScrollTo().performClick()
+    composeTestRule.waitUntil(timeoutMillis = 10_000) {
+      composeTestRule.onAllNodesWithText("Travel day", substring = true).fetchSemanticsNodes().isEmpty()
+    }
+
+    // Delete Physio from Care & Health and confirm empty state returns
+    waitAndScrollToTimelineNode("timeline_tab_care_health")
+    composeTestRule.onNodeWithTag("timeline_tab_care_health").performScrollTo().performClick()
+    waitAndScrollToTimelineNode("physio_delete_0")
+    composeTestRule.onNodeWithTag("physio_delete_0").performScrollTo().performClick()
+    waitAndScrollToTimelineNode("physio_empty_card")
+
+    // 6. Top Question persistence across Home and Export Prep
+    composeTestRule.onNodeWithTag("nav_home_tab").performClick()
+    composeTestRule.waitUntil(timeoutMillis = 10_000) {
+      composeTestRule.onAllNodesWithTag("home_lazy_column").fetchSemanticsNodes().isNotEmpty()
+    }
+    composeTestRule.onNodeWithTag("home_lazy_column")
+      .performScrollToNode(hasTestTag("home_top_question_edit_button"))
+    composeTestRule.onNodeWithTag("home_top_question_edit_button").performScrollTo().performClick()
+    composeTestRule.waitUntil(timeoutMillis = 10_000) {
+      composeTestRule.onAllNodesWithTag("top_question_editor_dialog").fetchSemanticsNodes().isNotEmpty()
+    }
+    composeTestRule.onNodeWithTag("top_question_input")
+      .performTextReplacement("Should we review pelvic physio response?")
+    composeTestRule.onNodeWithTag("top_question_save_button").performClick()
+    waitForDialogClosed("top_question_editor_dialog")
+    composeTestRule.onNodeWithTag("home_top_question_text")
+      .performScrollTo()
+      .assertTextContains("Should we review pelvic physio response?", substring = true)
+
+    composeTestRule.onNodeWithTag("home_lazy_column")
+      .performScrollToNode(hasTestTag("home_open_export_button"))
+    composeTestRule.onNodeWithTag("home_open_export_button").performScrollTo().performClick()
+    composeTestRule.waitUntil(timeoutMillis = 10_000) {
+      composeTestRule.onAllNodesWithTag("export_top_question_text").fetchSemanticsNodes().isNotEmpty()
+    }
+    composeTestRule.onNodeWithTag("export_top_question_text")
+      .assertTextContains("Should we review pelvic physio response?", substring = true)
+  }
 }

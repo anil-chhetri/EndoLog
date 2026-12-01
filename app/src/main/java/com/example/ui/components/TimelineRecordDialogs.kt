@@ -37,6 +37,7 @@ import com.endolog.core.domain.model.ComorbidityType
 import com.endolog.core.domain.model.FunctionImpact
 import com.endolog.core.domain.model.LifeEvent
 import com.endolog.core.domain.model.LifeEventType
+import com.endolog.core.domain.model.PhysioLog
 import com.endolog.core.domain.model.PhysioResponse
 import com.endolog.core.domain.model.ScanReview
 import com.endolog.core.domain.model.ScanReviewType
@@ -411,6 +412,7 @@ fun ScanReviewEditorDialog(
             text = err,
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.error,
+            modifier = Modifier.testTag("scan_dialog_error"),
           )
         }
       }
@@ -550,6 +552,7 @@ fun CareTeamEditorDialog(
             text = err,
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.error,
+            modifier = Modifier.testTag("care_team_dialog_error"),
           )
         }
       }
@@ -593,9 +596,11 @@ fun CareTeamEditorDialog(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PhysioLogDialog(
+  existing: PhysioLog? = null,
   todayDate: LocalDate,
   validationError: String?,
   onSave: (
+    existingId: String?,
     date: LocalDate,
     tightnessLevel: Int?,
     painWithExam: Int?,
@@ -605,19 +610,34 @@ fun PhysioLogDialog(
   ) -> Unit,
   onDismiss: () -> Unit,
 ) {
-  var dateText by rememberSaveable { mutableStateOf(todayDate.toString()) }
-  var tightnessText by rememberSaveable { mutableStateOf("5") }
-  var examPainText by rememberSaveable { mutableStateOf("") }
-  var exercisesDone by rememberSaveable { mutableStateOf(true) }
-  var response by rememberSaveable { mutableStateOf<PhysioResponse?>(PhysioResponse.HELPED) }
-  var notes by rememberSaveable { mutableStateOf("") }
+  var dateText by rememberSaveable(existing?.id) {
+    mutableStateOf((existing?.date ?: todayDate).toString())
+  }
+  var tightnessText by rememberSaveable(existing?.id) {
+    mutableStateOf(existing?.tightnessLevel?.toString() ?: if (existing == null) "5" else "")
+  }
+  var examPainText by rememberSaveable(existing?.id) {
+    mutableStateOf(existing?.painWithExam?.toString().orEmpty())
+  }
+  var exercisesDone by rememberSaveable(existing?.id) {
+    mutableStateOf(existing?.exercisesDone ?: true)
+  }
+  var response by rememberSaveable(existing?.id) {
+    mutableStateOf(if (existing == null) PhysioResponse.HELPED else existing.response)
+  }
+  var notes by rememberSaveable(existing?.id) {
+    mutableStateOf(existing?.notes.orEmpty())
+  }
   var localError by rememberSaveable { mutableStateOf<String?>(null) }
 
   AlertDialog(
     onDismissRequest = onDismiss,
     modifier = Modifier.testTag("physio_log_dialog"),
     title = {
-      Text("Log Pelvic Physio", style = MaterialTheme.typography.titleLarge)
+      Text(
+        text = if (existing == null) "Log Pelvic Physio" else "Edit Pelvic Physio",
+        style = MaterialTheme.typography.titleLarge,
+      )
     },
     text = {
       Column(
@@ -693,6 +713,7 @@ fun PhysioLogDialog(
             text = err,
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.error,
+            modifier = Modifier.testTag("physio_dialog_error"),
           )
         }
       }
@@ -706,6 +727,7 @@ fun PhysioLogDialog(
             return@Button
           }
           onSave(
+            existing?.id,
             parsedDate,
             tightnessText.trim().takeIf { it.isNotEmpty() }?.toIntOrNull(),
             examPainText.trim().takeIf { it.isNotEmpty() }?.toIntOrNull(),
