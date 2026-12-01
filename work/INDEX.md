@@ -26,10 +26,10 @@
 | T19 | `work/T19-careteam-physio-comorbidities.md` | M4 | T18 | Done | Android Eng | 2026-11-30 |
 | T20 | `work/T20-life-events-timeline.md` | M4 | T19 | Done | Android Eng | 2026-11-30 |
 | T21 | `work/T21-m4-hardening-build4.md` | M4 | T16–T20 | Done | Android Eng | 2026-12-01 |
-| T22 | `work/T22-baseline-flare-recovery.md` | M5 | T21 | Not started | — | — |
-| T23 | `work/T23-treatment-response-recurrence.md` | M5 | T22 | Not started | — | — |
-| T24 | `work/T24-triggers-sideeffect-insights.md` | M5 | T23 | Not started | — | — |
-| T25 | `work/T25-m5-hardening-build5.md` | M5 | T22–T24 | Not started | — | — |
+| T22 | `work/T22-baseline-flare-recovery.md` | M5 | T21 | Done | Android Eng | 2026-12-01 |
+| T23 | `work/T23-treatment-response-recurrence.md` | M5 | T22 | Done | Android Eng | 2026-12-01 |
+| T24 | `work/T24-triggers-sideeffect-insights.md` | M5 | T23 | Done | Android Eng | 2026-12-01 |
+| T25 | `work/T25-m5-hardening-build5.md` | M5 | T22–T24 | Done | Android Eng | 2026-12-01 |
 | T26 | `work/T26-export-prep-redaction.md` | M6 | T25, T00 | Not started | — | — |
 | T27 | `work/T27-onepage-summary-pdf.md` | M6 | T26 | Not started | — | — |
 | T28 | `work/T28-timeline-pdf-share.md` | M6 | T27 | Not started | — | — |
@@ -41,3 +41,4 @@
 2. When you start: change Status → In progress, add your name + date.
 3. When you finish: change Status → Done, fill Finished date, ensure log file exists.
 4. If a task is blocked: keep Status = In progress, add issue link in your log, do not mark Done.
+5. M5 invariant: Signal Engine logic lives in `:core:domain` with injected `Clock` + `SignalEngineConfig` (no DB migration for threshold changes; descriptive copy only).

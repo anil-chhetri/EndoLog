@@ -78,7 +78,7 @@ import com.example.ui.screens.DataBackupScreen
 import com.example.ui.screens.DbDiagnosticsScreen
 import com.example.ui.screens.ExportPlaceholderScreen
 import com.example.ui.screens.HomeScreen
-import com.example.ui.screens.InsightsPlaceholderScreen
+import com.example.ui.screens.InsightsScreen
 import com.example.ui.screens.LockScreen
 import com.example.ui.screens.OnboardingScreen
 import com.example.ui.screens.SettingsScreen
@@ -598,7 +598,9 @@ private fun EndoLogNavHost(
     }
 
     composable<InsightsRoute> {
-      InsightsPlaceholderScreen()
+      val insightsViewModel: InsightsViewModel = hiltViewModel()
+      val insightsState by insightsViewModel.uiState.collectAsStateWithLifecycle()
+      InsightsScreen(uiState = insightsState)
     }
 
     composable<ExportRoute> {

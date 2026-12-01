@@ -1,5 +1,6 @@
 package com.example.di
 
+import com.endolog.core.domain.config.SignalEngineConfig
 import com.endolog.core.domain.lock.AppLockTimeoutEvaluator
 import com.endolog.core.domain.redflag.RedFlagEvaluator
 import com.endolog.core.domain.repository.AppPreferencesRepository
@@ -8,7 +9,9 @@ import com.endolog.core.domain.repository.ClinicalDataRepository
 import com.endolog.core.domain.repository.LongitudinalRepository
 import com.endolog.core.domain.repository.ProfileRepository
 import com.endolog.core.domain.repository.Tier2Repository
+import com.endolog.core.domain.signal.SignalEngine
 import com.endolog.core.domain.state.StateResolver
+import com.endolog.core.domain.time.AppDispatchers
 import com.endolog.core.domain.usecase.AddCustomQuestionUseCase
 import com.endolog.core.domain.usecase.ApplySameAsYesterdayUseCase
 import com.endolog.core.domain.usecase.ClearTopQuestionUseCase
@@ -39,6 +42,7 @@ import com.endolog.core.domain.usecase.ObserveCheckInByDateUseCase
 import com.endolog.core.domain.usecase.ObserveComorbiditiesByDateUseCase
 import com.endolog.core.domain.usecase.ObserveCustomAnswersUseCase
 import com.endolog.core.domain.usecase.ObserveDatabaseDiagnosticsUseCase
+import com.endolog.core.domain.usecase.ObserveInsightsUseCase
 import com.endolog.core.domain.usecase.ObserveLifeEventsUseCase
 import com.endolog.core.domain.usecase.ObserveMedicationDosesUseCase
 import com.endolog.core.domain.usecase.ObserveMostRecentCheckInUseCase
@@ -423,4 +427,26 @@ object DomainModule {
   fun provideObserveTimelineUseCase(
     repository: LongitudinalRepository,
   ): ObserveTimelineUseCase = ObserveTimelineUseCase(repository)
+
+  // ---- M5 Signal & Insight Engine (T22-T24) ----
+
+  @Provides
+  @Singleton
+  fun provideSignalEngine(): SignalEngine = SignalEngine()
+
+  @Provides
+  fun provideObserveInsightsUseCase(
+    repository: LongitudinalRepository,
+    signalEngine: SignalEngine,
+    signalEngineConfig: SignalEngineConfig,
+    clock: Clock,
+    dispatchers: AppDispatchers,
+  ): ObserveInsightsUseCase =
+    ObserveInsightsUseCase(
+      repository = repository,
+      signalEngine = signalEngine,
+      signalEngineConfig = signalEngineConfig,
+      clock = clock,
+      dispatchers = dispatchers,
+    )
 }

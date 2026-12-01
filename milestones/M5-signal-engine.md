@@ -4,7 +4,7 @@
 Honest, deterministic signals a user can discuss with a clinician — never a diagnosis, never causation.
 
 ## Pre-Coding Review Gate (Mandatory)
-- [ ] Review `docs/DATABASE-ER-DIAGRAM.md` (`check_ins`, `treatments`, `side_effect_events`, `surgeries`, `comorbidities`) before coding T22–T25, verifying ISO-8601 date fields and pre-surgery baseline columns.
+- [x] Review `docs/DATABASE-ER-DIAGRAM.md` (`check_ins`, `treatments`, `side_effect_events`, `surgeries`, `comorbidities`) before coding T22–T25, verifying ISO-8601 date fields and pre-surgery baseline columns.
 
 ## Tasks
 
@@ -47,10 +47,10 @@ Honest, deterministic signals a user can discuss with a clinician — never a di
 No export. Insights only.
 
 ## Exit Gate
-- [ ] Signal engine + >=20 unit tests (spec §11 M5)
-- [ ] Baseline/flare/treatment/recurrence/trigger/side-effect correct on fixtures
-- [ ] Copy: descriptive, never diagnostic / causal
-- [ ] work/T22–T25 Done, no P0/P1
+- [x] Signal engine + >=20 unit tests (spec §11 M5)
+- [x] Baseline/flare/treatment/recurrence/trigger/side-effect correct on fixtures
+- [x] Copy: descriptive, never diagnostic / causal
+- [x] work/T22–T25 Done, no P0/P1
 
 ## User Test Pack — Build 5
 **Who:** 5 users with >=30 days of logged data (or fixture data). **Script:** 1) Read your baseline — does it feel right? 2) Find a flare → check recovery time. 3) Find a treatment change → read comparison + sample size + overlap flag. 4) Read recurrence watch. 5) Read triggers — does 'Often seen before flares' feel honest? **Ask:** Did any insight feel like a diagnosis? Did any feel wrong? **Report:** issues/ with fixture / anonymised data.

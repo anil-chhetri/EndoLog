@@ -18,9 +18,9 @@
     <string name="cd_urgent_care_icon">Urgent care notice</string>
     <string name="cd_checkin_more_actions">More check-in actions</string>
 
-    <!-- Build 4 / M4 labels -->
-    <string name="m1_build_badge">Build 4 · Longitudinal Care</string>
-    <string name="m1_build_notice">Build 4 includes Flare Mode, Tier 1 &amp; Tier 2 capture, and all 8 longitudinal management modules plus Life Events on a single offline chronological Timeline.</string>
+    <!-- Build 5 / M5 labels -->
+    <string name="m1_build_badge">Build 5 · Signal Engine</string>
+    <string name="m1_build_notice">Build 5 adds the offline Signal &amp; Insight Engine (baseline, flares, treatment comparisons, recurrence watch, 72h triggers, and side-effect burden) alongside M1–M4 tracking.</string>
 
     <!-- Home -->
     <string name="home_title">EndoLog</string>
@@ -102,7 +102,7 @@
     <string name="dialog_cancel">Cancel</string>
 
     <!-- DB Diagnostics (M1 T02) -->
-    <string name="db_diag_badge">Build 4 Debug · Remove before RC</string>
+    <string name="db_diag_badge">Build 5 Debug · Remove before RC</string>
     <string name="db_diag_title">Encrypted Database Diagnostics</string>
     <string name="db_diag_insert_fixture_button">Insert Sample Encrypted Records</string>
 
@@ -225,14 +225,30 @@
     <string name="life_event_dialog_title">Add Life Event</string>
     <string name="life_event_input_title">Title (max 120 chars)</string>
 
-    <!-- Insights Placeholder -->
+    <!-- Insights Home (M5 T22-T25) -->
     <string name="insights_title">Insights</string>
-    <string name="insights_subtitle">Deterministic patterns for discussion with your clinician — never diagnosis or causation (M5).</string>
-    <string name="insights_baseline_title">Baseline</string>
+    <string name="insights_loading">Evaluating your encrypted log…</string>
+    <string name="insights_subtitle">Deterministic patterns from your encrypted log to discuss with your clinician — descriptive only, never a diagnosis or cause.</string>
+    <string name="insights_baseline_title">Personal Baseline</string>
     <string name="insights_baseline_empty">Not enough good days yet</string>
-    <string name="insights_baseline_body">Personal baseline uses a rolling 30-day average of at least 5 Good Days. Never fabricated.</string>
-    <string name="insights_signals_title">Planned Signals (M5)</string>
-    <string name="insights_signals_body">Flare detection &amp; recovery, treatment 30 vs 30–90 day comparison with sample sizes, recurrence watch, and trigger co-occurrence.</string>
+    <string name="insights_baseline_progress_format">%1$d of %2$d Good Days logged in the last %3$d days. EndoLog never fabricates a baseline.</string>
+    <string name="insights_baseline_available_format">Rolling %1$d-day average across %2$d Good Days</string>
+    <string name="insights_baseline_body">Personal baseline uses a rolling 30-day average of at least 5 Good Days.</string>
+    <string name="insights_flares_title">Detected Flares &amp; Recovery</string>
+    <string name="insights_flares_empty">No flares detected in your logged entries yet. Flares are flagged when pain is 2+ above your baseline, or 7+ with limited function.</string>
+    <string name="insights_flare_over_14_cap_note">Active beyond 14 days — shown as Flare ongoing until pain settles near baseline for 24h.</string>
+    <string name="insights_treatments_title">Treatment Comparisons (30d before vs 30–90d after)</string>
+    <string name="insights_treatments_empty">No treatments logged yet. Add treatments in Timeline to review 30-day before vs 30–90 day after comparisons.</string>
+    <string name="insights_recurrence_title">Recurrence Watch</string>
+    <string name="insights_recurrence_badge_observed">Trends to discuss</string>
+    <string name="insights_recurrence_helper">Longitudinal observations compared with your logged history and frozen pre-surgery baseline — never a diagnosis.</string>
+    <string name="insights_indicator_observed">Observed</string>
+    <string name="insights_triggers_title">Often seen before flares</string>
+    <string name="insights_triggers_helper">Confirmed tags logged in the 72 hours before a flare started — co-occurrence only, never causation.</string>
+    <string name="insights_triggers_empty">No confirmed tags logged in the 72 hours before flares yet.</string>
+    <string name="insights_side_effects_title">Side-Effect Burden</string>
+    <string name="insights_side_effects_helper">Ranked by frequency and persistence since each treatment started.</string>
+    <string name="insights_side_effects_empty">No treatment side effects logged yet.</string>
 
     <!-- Export Prep Placeholder -->
     <string name="export_title">Export Prep</string>
@@ -259,5 +275,5 @@
     <string name="settings_privacy_body">Offline-first in V1.1. SQLCipher AES-256 database with Android Keystore key management, FLAG_SECURE screen privacy, zero cloud sync, zero ads, and zero analytics on clinical data.</string>
     <string name="settings_emergency_title">Regional Emergency Guidance Config</string>
     <string name="settings_emergency_format">Default locale: %1$s (%2$s / %3$s) — configurable; formal clinical/legal sign-off tracked in ISSUE-001.</string>
-    <string name="settings_version_label">App version: %1$s (Build 4 · M4)</string>
+    <string name="settings_version_label">App version: %1$s (Build 5 · M5)</string>
 </resources>
