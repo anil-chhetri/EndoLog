@@ -17,6 +17,8 @@ import androidx.test.core.app.ApplicationProvider
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
 import dagger.hilt.android.testing.HiltTestApplication
+import java.time.LocalDate
+import java.time.YearMonth
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Before
@@ -145,5 +147,56 @@ class M2CheckInAndFlareRobolectricTest {
     }
     composeTestRule.onNodeWithTag("checkin_lazy_column").performScrollToNode(hasTestTag("flare_suggestion_banner"))
     composeTestRule.onNodeWithTag("flare_suggestion_banner").assertIsDisplayed()
+  }
+
+  @Test
+  fun calendarDateSelection_defaultsToToday_opensClickedDateWindow_andSavesPerDate() {
+    completeOnboardingWithPreset("onboarding_preset_standard_cyclic")
+
+    composeTestRule.onNodeWithTag("nav_checkin_tab").performClick()
+    composeTestRule.waitUntil(timeoutMillis = 10_000) {
+      composeTestRule.onAllNodesWithTag("checkin_calendar_card").fetchSemanticsNodes().isNotEmpty()
+    }
+
+    // By default Today is selected and the Check-In window is visible
+    composeTestRule.onNodeWithTag("checkin_window_badge").assertTextContains("Today")
+
+    val today = LocalDate.now()
+    val pastDate = today.minusDays(2)
+    if (YearMonth.from(pastDate) != YearMonth.from(today)) {
+      composeTestRule.onNodeWithTag("checkin_calendar_prev_month").performScrollTo().performClick()
+      composeTestRule.waitForIdle()
+    }
+
+    composeTestRule.onNodeWithTag("checkin_lazy_column").performScrollToNode(hasTestTag("checkin_calendar_day_$pastDate"))
+    composeTestRule.onNodeWithTag("checkin_calendar_day_$pastDate").performScrollTo().performClick()
+
+    composeTestRule.waitUntil(timeoutMillis = 10_000) {
+      composeTestRule.onAllNodesWithTag("checkin_window_past_banner").fetchSemanticsNodes().isNotEmpty()
+    }
+    composeTestRule.onNodeWithTag("checkin_window_badge").assertTextContains("Selected date")
+
+    // Fill Tier 1A for the past date -> status becomes Saved
+    composeTestRule.onNodeWithTag("checkin_lazy_column").performScrollToNode(hasTestTag("checkin_pain_4"))
+    composeTestRule.onNodeWithTag("checkin_pain_4").performScrollTo().performClick()
+    composeTestRule.onNodeWithTag("checkin_lazy_column").performScrollToNode(hasTestTag("checkin_location_pelvis"))
+    composeTestRule.onNodeWithTag("checkin_location_pelvis").performScrollTo().performClick()
+    composeTestRule.onNodeWithTag("checkin_lazy_column").performScrollToNode(hasTestTag("checkin_function_mild_work_affected"))
+    composeTestRule.onNodeWithTag("checkin_function_mild_work_affected").performScrollTo().performClick()
+    composeTestRule.onNodeWithTag("checkin_lazy_column").performScrollToNode(hasTestTag("checkin_good_day_yes"))
+    composeTestRule.onNodeWithTag("checkin_good_day_yes").performScrollTo().performClick()
+
+    composeTestRule.onNodeWithTag("checkin_lazy_column").performScrollToNode(hasTestTag("checkin_status_pill"))
+    composeTestRule.waitUntil(timeoutMillis = 10_000) {
+      composeTestRule.onAllNodesWithText("Saved").fetchSemanticsNodes().isNotEmpty()
+    }
+
+    // Jump back to Today -> shows fresh unlogged today check-in window
+    composeTestRule.onNodeWithTag("checkin_lazy_column").performScrollToNode(hasTestTag("checkin_calendar_today_button"))
+    composeTestRule.onNodeWithTag("checkin_calendar_today_button").performScrollTo().performClick()
+    composeTestRule.waitUntil(timeoutMillis = 10_000) {
+      composeTestRule.onAllNodesWithText("Not logged yet today").fetchSemanticsNodes().isNotEmpty()
+    }
+    composeTestRule.onNodeWithTag("checkin_window_badge").assertTextContains("Today")
   }
 }

@@ -160,3 +160,28 @@ object LastLoggedFormatter {
     }
   }
 }
+
+data class CalendarDayStatus(
+  val date: LocalDate,
+  val overallPain: Int?,
+  val isPartial: Boolean,
+  val isFlare: Boolean,
+)
+
+object CheckInCalendarSummarizer {
+  fun summarize(checkIns: List<CheckIn>): Map<LocalDate, CalendarDayStatus> =
+    checkIns.associate { entry ->
+      val isFlare =
+        entry.source == CheckInSource.FLARE_QUICK ||
+          (entry.overallPain ?: 0) >= FlareQuickBuilder.DEFAULT_FLARE_PAIN ||
+          entry.redFlagTriggered
+      entry.date to
+        CalendarDayStatus(
+          date = entry.date,
+          overallPain = entry.overallPain,
+          isPartial = entry.isPartial,
+          isFlare = isFlare,
+        )
+    }
+}
+

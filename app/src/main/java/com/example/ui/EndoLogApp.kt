@@ -541,6 +541,11 @@ private fun EndoLogNavHost(
         onClearTopQuestionFeedback = checkInViewModel::clearTopQuestionFeedback,
         onSaveLifeEventFromOverflow = checkInViewModel::saveLifeEventFromOverflow,
         onClearLifeEventFeedback = checkInViewModel::clearLifeEventFeedback,
+        onSelectDate = checkInViewModel::selectDate,
+        onSelectToday = checkInViewModel::selectToday,
+        onPreviousMonth = checkInViewModel::previousMonth,
+        onNextMonth = checkInViewModel::nextMonth,
+        onToggleCheckInWindow = checkInViewModel::setCheckInWindowVisible,
         onBackHome = { navigateToTopLevel(navController, HomeRoute) },
       )
     }

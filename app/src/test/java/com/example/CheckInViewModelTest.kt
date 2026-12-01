@@ -31,6 +31,7 @@ import com.endolog.core.domain.usecase.DeactivateCustomQuestionUseCase
 import com.endolog.core.domain.usecase.DeleteVoiceNoteUseCase
 import com.endolog.core.domain.usecase.DismissRedFlagPromptUseCase
 import com.endolog.core.domain.usecase.ObserveActiveCustomQuestionsUseCase
+import com.endolog.core.domain.usecase.ObserveAllCheckInsUseCase
 import com.endolog.core.domain.usecase.ObserveAppPreferencesUseCase
 import com.endolog.core.domain.usecase.ObserveCheckInByDateUseCase
 import com.endolog.core.domain.usecase.ObserveCustomAnswersUseCase
@@ -52,6 +53,7 @@ import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.YearMonth
 import java.time.ZoneOffset
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -127,6 +129,7 @@ class CheckInViewModelTest {
       )
     return CheckInViewModel(
       observeCheckInByDateUseCase = ObserveCheckInByDateUseCase(clinicalRepo),
+      observeAllCheckInsUseCase = ObserveAllCheckInsUseCase(clinicalRepo),
       observeMostRecentCheckInUseCase = ObserveMostRecentCheckInUseCase(clinicalRepo),
       observeVisibilityStateUseCase = ObserveVisibilityStateUseCase(profileRepo, StateResolver()),
       observeAppPreferencesUseCase = ObserveAppPreferencesUseCase(prefsRepo),
@@ -189,8 +192,8 @@ class CheckInViewModelTest {
     vm.selectOverallPain(8)
     advanceUntilIdle()
     val afterPain = vm.uiState.value
-    assertEquals(8, afterPain.todayCheckIn?.overallPain)
-    assertTrue(afterPain.todayCheckIn?.isPartial == true)
+    assertEquals(8, afterPain.selectedCheckIn?.overallPain)
+    assertTrue(afterPain.selectedCheckIn?.isPartial == true)
     assertTrue(afterPain.shouldSuggestFlareMode)
     assertFalse(afterPain.isFlareModeEnabled)
 
@@ -202,7 +205,7 @@ class CheckInViewModelTest {
     // Tapping "Same as yesterday" fills ONLY empty fields, keeping today's Pain = 8
     vm.applySameAsYesterday()
     advanceUntilIdle()
-    val afterYesterdayCopy = vm.uiState.value.todayCheckIn!!
+    val afterYesterdayCopy = vm.uiState.value.selectedCheckIn!!
     assertEquals(8, afterYesterdayCopy.overallPain)
     assertEquals(listOf("Pelvis"), afterYesterdayCopy.painLocations)
     assertEquals(FunctionImpact.LIMITED_HOME, afterYesterdayCopy.functionImpact)
@@ -234,7 +237,7 @@ class CheckInViewModelTest {
     // Log a bad day -> pain 7, FLARE_QUICK
     vm.logBadDay()
     advanceUntilIdle()
-    assertEquals(CheckInSource.FLARE_QUICK, vm.uiState.value.todayCheckIn?.source)
+    assertEquals(CheckInSource.FLARE_QUICK, vm.uiState.value.selectedCheckIn?.source)
     assertNull(vm.uiState.value.activeRedFlagAssessment)
 
     // User toggles Fever -> pain 7 + Fever triggers FEVER_WITH_PELVIC_PAIN
@@ -427,6 +430,85 @@ class CheckInViewModelTest {
     collectJob.cancel()
   }
 
+  @Test
+  fun calendarSelection_defaultsToToday_savesPerDate_flushesDraftsOnSwitch_andGuardsFutureDates() = runTest {
+    val clinicalRepo = FakeClinicalRepo()
+    val prefsRepo = FakePrefsRepo()
+    val profileRepo = FakeProfileRepo(OnboardingStatePreset.STANDARD_CYCLIC)
+    val vm = createViewModel(clinicalRepo, prefsRepo, profileRepo)
+
+    val collectJob = launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect() }
+    advanceUntilIdle()
+
+    // Defaults to today with visible check-in window
+    assertEquals(today, vm.uiState.value.selectedDate)
+    assertEquals(YearMonth.from(today), vm.uiState.value.visibleMonth)
+    assertTrue(vm.uiState.value.isCheckInWindowVisible)
+
+    // Future date selection is ignored
+    vm.selectDate(today.plusDays(1))
+    advanceUntilIdle()
+    assertEquals(today, vm.uiState.value.selectedDate)
+
+    // Seed two days earlier (Nov 28) so Nov 29 can copy from Nov 28
+    val twoDaysAgo = today.minusDays(2)
+    val threeDaysAgo = today.minusDays(3)
+    clinicalRepo.upsertCheckIn(
+      CheckIn(
+        id = "three-days-ago",
+        date = threeDaysAgo,
+        overallPain = 4,
+        painLocations = listOf("Lower back"),
+        functionImpact = FunctionImpact.MILD_WORK_AFFECTED,
+        goodDay = true,
+        createdAt = now.minusDays(3),
+        updatedAt = now.minusDays(3),
+      ),
+    )
+    advanceUntilIdle()
+
+    // Collapse window, then select twoDaysAgo -> clicking a date ensures window becomes visible
+    vm.setCheckInWindowVisible(false)
+    advanceUntilIdle()
+    assertFalse(vm.uiState.value.isCheckInWindowVisible)
+
+    vm.selectDate(twoDaysAgo)
+    advanceUntilIdle()
+    assertEquals(twoDaysAgo, vm.uiState.value.selectedDate)
+    assertTrue(vm.uiState.value.isCheckInWindowVisible)
+    assertTrue(vm.uiState.value.hasYesterdayCheckIn)
+
+    // Use Same as yesterday on past date -> copies threeDaysAgo into twoDaysAgo
+    vm.applySameAsYesterday()
+    advanceUntilIdle()
+    val savedPast = clinicalRepo.getCheckInByDate(twoDaysAgo)!!
+    assertEquals(4, savedPast.overallPain)
+    assertEquals(listOf("Lower back"), savedPast.painLocations)
+    assertFalse(savedPast.isPartial)
+    assertEquals(4, vm.uiState.value.loggedDaysByDate[twoDaysAgo]?.overallPain)
+
+    // Type free text before debounce finishes, then switch back to today -> note flushes to twoDaysAgo only
+    vm.onFreeTextChanged("Quiet afternoon after heat pad")
+    vm.selectToday()
+    advanceUntilIdle()
+
+    assertEquals(today, vm.uiState.value.selectedDate)
+    assertEquals("", vm.uiState.value.freeTextNoteInput)
+    assertEquals("Quiet afternoon after heat pad", clinicalRepo.getCheckInByDate(twoDaysAgo)?.freeTextNote)
+    assertNull(clinicalRepo.getCheckInByDate(today))
+
+    // Month navigation allows past months but stops at current month
+    vm.previousMonth()
+    advanceUntilIdle()
+    assertEquals(YearMonth.from(today).minusMonths(1), vm.uiState.value.visibleMonth)
+    vm.nextMonth()
+    vm.nextMonth()
+    advanceUntilIdle()
+    assertEquals(YearMonth.from(today), vm.uiState.value.visibleMonth)
+
+    collectJob.cancel()
+  }
+
   private class FakePrefsRepo : AppPreferencesRepository {
     private val state = MutableStateFlow(AppPreferences(hasCompletedOnboarding = true))
     override val preferences: Flow<AppPreferences> = state
@@ -474,6 +556,9 @@ class CheckInViewModelTest {
       MutableStateFlow(DatabaseDiagnostics(2, false, false, emptyMap()))
 
     override fun observeTreatments(): Flow<List<Treatment>> = MutableStateFlow(emptyList())
+
+    override fun observeAllCheckIns(): Flow<List<CheckIn>> =
+      checkIns.map { map -> map.values.sortedByDescending { it.date } }
 
     override fun observeCheckInByDate(date: LocalDate): Flow<CheckIn?> =
       checkIns.map { it[date] }

@@ -12,6 +12,8 @@ interface ClinicalDataRepository {
 
   fun observeTreatments(): Flow<List<Treatment>>
 
+  fun observeAllCheckIns(): Flow<List<CheckIn>>
+
   fun observeCheckInByDate(date: LocalDate): Flow<CheckIn?>
 
   fun observeMostRecentCheckIn(): Flow<CheckIn?>

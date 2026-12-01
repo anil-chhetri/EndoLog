@@ -31,6 +31,13 @@ class ObserveCheckInByDateUseCase(
     clinicalDataRepository.observeCheckInByDate(date)
 }
 
+class ObserveAllCheckInsUseCase(
+  private val clinicalDataRepository: ClinicalDataRepository,
+) {
+  operator fun invoke(): Flow<List<CheckIn>> =
+    clinicalDataRepository.observeAllCheckIns()
+}
+
 class ObserveMostRecentCheckInUseCase(
   private val clinicalDataRepository: ClinicalDataRepository,
 ) {

@@ -39,6 +39,7 @@ import com.endolog.core.domain.usecase.LogSideEffectUseCase
 import com.endolog.core.domain.usecase.LogTreatmentDoseUseCase
 import com.endolog.core.domain.usecase.ObserveActiveCustomQuestionsUseCase
 import com.endolog.core.domain.usecase.ObserveActiveTopQuestionUseCase
+import com.endolog.core.domain.usecase.ObserveAllCheckInsUseCase
 import com.endolog.core.domain.usecase.ObserveAppPreferencesUseCase
 import com.endolog.core.domain.usecase.ObserveCareTeamUseCase
 import com.endolog.core.domain.usecase.ObserveCheckInByDateUseCase
@@ -194,6 +195,11 @@ object DomainModule {
   fun provideObserveCheckInByDateUseCase(
     repository: ClinicalDataRepository,
   ): ObserveCheckInByDateUseCase = ObserveCheckInByDateUseCase(repository)
+
+  @Provides
+  fun provideObserveAllCheckInsUseCase(
+    repository: ClinicalDataRepository,
+  ): ObserveAllCheckInsUseCase = ObserveAllCheckInsUseCase(repository)
 
   @Provides
   fun provideObserveMostRecentCheckInUseCase(

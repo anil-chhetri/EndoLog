@@ -29,6 +29,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -56,6 +57,7 @@ import com.endolog.core.domain.model.VoiceNote
 import com.example.R
 import com.example.ui.CheckInUiState
 import com.example.ui.Tier1BSection
+import com.example.ui.components.CheckInCalendarCard
 import com.example.ui.components.EndoLogCard
 import com.example.ui.components.EndoLogChip
 import com.example.ui.components.EndoLogExpandableCard
@@ -131,13 +133,19 @@ fun CheckInScreen(
   onClearTopQuestionFeedback: () -> Unit = {},
   onSaveLifeEventFromOverflow: (LocalDate, String, LifeEventType, String?, () -> Unit) -> Unit = { _, _, _, _, _ -> },
   onClearLifeEventFeedback: () -> Unit = {},
+  onSelectDate: (LocalDate) -> Unit = {},
+  onSelectToday: () -> Unit = {},
+  onPreviousMonth: () -> Unit = {},
+  onNextMonth: () -> Unit = {},
+  onToggleCheckInWindow: (Boolean) -> Unit = {},
   onBackHome: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
   val spacing = LocalEndoLogSpacing.current
   val context = LocalContext.current
-  val checkIn = uiState.todayCheckIn
-  val dateFormatted = uiState.todayDate.format(DateTimeFormatter.ofPattern("EEE d MMM yyyy"))
+  val checkIn = uiState.selectedCheckIn
+  val isEditingToday = uiState.selectedDate == uiState.todayDate
+  val dateFormatted = uiState.selectedDate.format(DateTimeFormatter.ofPattern("EEE d MMM yyyy"))
 
   var showMicRationaleDialog by rememberSaveable { mutableStateOf(false) }
   var showManageCustomDialog by rememberSaveable { mutableStateOf(false) }
@@ -223,7 +231,7 @@ fun CheckInScreen(
 
   if (showLifeEventDialog) {
     LifeEventDialog(
-      todayDate = uiState.todayDate,
+      todayDate = uiState.selectedDate,
       validationError = uiState.lifeEventValidationError,
       onSave = { date, title, type, note ->
         onSaveLifeEventFromOverflow(date, title, type, note) {
@@ -253,7 +261,11 @@ fun CheckInScreen(
             when {
               checkIn == null ->
                 EndoLogStatusPill(
-                  text = stringResource(R.string.checkin_status_not_started),
+                  text =
+                    stringResource(
+                      if (isEditingToday) R.string.checkin_status_not_started
+                      else R.string.checkin_status_not_started_selected,
+                    ),
                   modifier = Modifier.testTag("checkin_status_pill"),
                 )
               checkIn.isPartial ->
@@ -323,6 +335,7 @@ fun CheckInScreen(
             text = dateFormatted,
             style = MaterialTheme.typography.headlineSmall,
             color = MaterialTheme.colorScheme.onBackground,
+            modifier = Modifier.testTag("checkin_selected_date_label"),
           )
           Text(
             text = "${uiState.lastLoggedLabel} · ${stringResource(R.string.checkin_autosave_helper)}",
@@ -341,14 +354,110 @@ fun CheckInScreen(
         }
       }
 
-      if (uiState.shouldSuggestFlareMode) {
-        item(key = "checkin_flare_suggestion") {
-          EndoLogFlareSuggestionBanner(
-            onEnableFlareMode = onEnableFlareMode,
-            onDismissSuggestion = onDismissFlareSuggestion,
-          )
+      item(key = "checkin_calendar") {
+        CheckInCalendarCard(
+          todayDate = uiState.todayDate,
+          selectedDate = uiState.selectedDate,
+          visibleMonth = uiState.visibleMonth,
+          loggedDaysByDate = uiState.loggedDaysByDate,
+          onSelectDate = onSelectDate,
+          onSelectToday = onSelectToday,
+          onPreviousMonth = onPreviousMonth,
+          onNextMonth = onNextMonth,
+        )
+      }
+
+      item(key = "checkin_window_header") {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+          Row(
+            modifier = Modifier.fillMaxWidth().testTag("checkin_window_header"),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+          ) {
+            Row(
+              modifier = Modifier.weight(1f),
+              horizontalArrangement = Arrangement.spacedBy(8.dp),
+              verticalAlignment = Alignment.CenterVertically,
+            ) {
+              EndoLogStatusPill(
+                text =
+                  stringResource(
+                    if (isEditingToday) R.string.checkin_window_today_badge
+                    else R.string.checkin_window_past_badge,
+                  ),
+                isSaved = isEditingToday,
+                isPartial = !isEditingToday,
+                modifier = Modifier.testTag("checkin_window_badge"),
+              )
+              Text(
+                text = dateFormatted,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onBackground,
+              )
+            }
+            TextButton(
+              onClick = { onToggleCheckInWindow(!uiState.isCheckInWindowVisible) },
+              modifier =
+                Modifier
+                  .defaultMinSize(minHeight = 48.dp)
+                  .minimumInteractiveComponentSize()
+                  .testTag("checkin_window_toggle_button"),
+            ) {
+              Text(
+                text =
+                  stringResource(
+                    if (uiState.isCheckInWindowVisible) R.string.checkin_window_toggle_hide
+                    else R.string.checkin_window_toggle_show,
+                  ),
+                style = MaterialTheme.typography.labelMedium,
+              )
+            }
+          }
+
+          if (uiState.isCheckInWindowVisible && !isEditingToday) {
+            EndoLogCard(
+              highlighted = true,
+              modifier = Modifier.testTag("checkin_window_past_banner"),
+            ) {
+              Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+              ) {
+                Text(
+                  text = stringResource(R.string.checkin_window_past_banner, dateFormatted),
+                  style = MaterialTheme.typography.bodySmall,
+                  color = MaterialTheme.colorScheme.onSecondaryContainer,
+                  modifier = Modifier.weight(1f),
+                )
+                TextButton(
+                  onClick = onSelectToday,
+                  modifier =
+                    Modifier
+                      .defaultMinSize(minHeight = 48.dp)
+                      .minimumInteractiveComponentSize()
+                      .testTag("checkin_window_jump_today_button"),
+                ) {
+                  Text(
+                    text = stringResource(R.string.checkin_calendar_today_action),
+                    style = MaterialTheme.typography.labelMedium,
+                  )
+                }
+              }
+            }
+          }
         }
       }
+
+      if (uiState.isCheckInWindowVisible) {
+        if (uiState.shouldSuggestFlareMode) {
+          item(key = "checkin_flare_suggestion") {
+            EndoLogFlareSuggestionBanner(
+              onEnableFlareMode = onEnableFlareMode,
+              onDismissSuggestion = onDismissFlareSuggestion,
+            )
+          }
+        }
 
       item(key = "checkin_quick_actions") {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -889,6 +998,7 @@ fun CheckInScreen(
           },
           onSaveAnswer = onSaveCustomAnswer,
         )
+      }
       }
 
       item(key = "checkin_back_home") {

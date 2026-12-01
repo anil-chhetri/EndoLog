@@ -79,6 +79,11 @@ class RoomClinicalDataRepository @Inject constructor(
       database.treatmentDao().observeAll().map { entities -> entities.map { it.toDomain() } }
     }
 
+  override fun observeAllCheckIns(): Flow<List<CheckIn>> =
+    databaseProvider.observeWhenAvailable(emptyValue = emptyList()) { database ->
+      database.checkInDao().observeAll().map { entities -> entities.map { it.toDomain() } }
+    }
+
   override fun observeCheckInByDate(date: LocalDate): Flow<CheckIn?> =
     databaseProvider.observeWhenAvailable(emptyValue = null) { database ->
       database.checkInDao().observeByDate(date).map { it?.toDomain() }

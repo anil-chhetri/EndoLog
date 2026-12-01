@@ -1,5 +1,6 @@
 package com.endolog.core.domain
 
+import com.endolog.core.domain.checkin.CheckInCalendarSummarizer
 import com.endolog.core.domain.checkin.CheckInOptions
 import com.endolog.core.domain.checkin.CheckInPartialEvaluator
 import com.endolog.core.domain.checkin.FlareQuickBuilder
@@ -310,6 +311,38 @@ class M2DomainCheckInAndRedFlagTest {
     assertEquals(7, afterDismiss.overallPain)
   }
 
+  @Test
+  fun calendarSummarizer_marksSavedPartialAndFlareDaysAccurately() {
+    val calmDay =
+      emptyCheckIn(today.minusDays(2)).copy(
+        overallPain = 3,
+        painLocations = listOf("Pelvis"),
+        functionImpact = FunctionImpact.NONE,
+        goodDay = true,
+        isPartial = false,
+      )
+    val partialDay =
+      emptyCheckIn(yesterday).copy(
+        overallPain = 5,
+        isPartial = true,
+      )
+    val flareDay =
+      emptyCheckIn(today).copy(
+        overallPain = 7,
+        source = CheckInSource.FLARE_QUICK,
+        isPartial = true,
+      )
+
+    val summarized = CheckInCalendarSummarizer.summarize(listOf(calmDay, partialDay, flareDay))
+    assertEquals(3, summarized.size)
+    assertFalse(summarized[today.minusDays(2)]!!.isPartial)
+    assertFalse(summarized[today.minusDays(2)]!!.isFlare)
+    assertTrue(summarized[yesterday]!!.isPartial)
+    assertFalse(summarized[yesterday]!!.isFlare)
+    assertTrue(summarized[today]!!.isPartial)
+    assertTrue(summarized[today]!!.isFlare)
+  }
+
   private fun emptyCheckIn(date: LocalDate): CheckIn =
     CheckIn(
       id = "chk-${date}",
@@ -325,6 +358,9 @@ class M2DomainCheckInAndRedFlagTest {
       MutableStateFlow(DatabaseDiagnostics(2, false, false, emptyMap()))
 
     override fun observeTreatments(): Flow<List<Treatment>> = MutableStateFlow(emptyList())
+
+    override fun observeAllCheckIns(): Flow<List<CheckIn>> =
+      checkIns.map { it.values.sortedByDescending { entry -> entry.date } }
 
     override fun observeCheckInByDate(date: LocalDate): Flow<CheckIn?> =
       checkIns.map { it[date] }

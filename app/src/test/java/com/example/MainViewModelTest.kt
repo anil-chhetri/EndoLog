@@ -237,6 +237,9 @@ class MainViewModelTest {
 
     override fun observeTreatments(): Flow<List<Treatment>> = MutableStateFlow(emptyList())
 
+    override fun observeAllCheckIns(): Flow<List<CheckIn>> =
+      checkIns.map { it.values.sortedByDescending { entry -> entry.date } }
+
     override fun observeCheckInByDate(date: LocalDate): Flow<CheckIn?> =
       checkIns.map { it[date] }
 
