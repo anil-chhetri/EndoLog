@@ -8,6 +8,9 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface TreatmentDoseEventDao {
+  @Query("SELECT * FROM treatment_dose_events ORDER BY date DESC, recordedAt DESC")
+  fun observeAll(): Flow<List<TreatmentDoseEventEntity>>
+
   @Query("SELECT * FROM treatment_dose_events WHERE treatmentId = :treatmentId ORDER BY date DESC")
   fun observeByTreatment(treatmentId: String): Flow<List<TreatmentDoseEventEntity>>
 

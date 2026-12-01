@@ -14,6 +14,9 @@ interface PhysioLogDao {
   @Query("SELECT * FROM physio_logs ORDER BY date DESC")
   suspend fun getAll(): List<PhysioLogEntity>
 
+  @Query("SELECT * FROM physio_logs WHERE id = :id LIMIT 1")
+  suspend fun getById(id: String): PhysioLogEntity?
+
   @Upsert
   suspend fun upsert(log: PhysioLogEntity)
 

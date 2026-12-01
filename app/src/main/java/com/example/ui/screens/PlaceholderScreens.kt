@@ -48,57 +48,6 @@ fun AdaptiveScreenContainer(
 }
 
 @Composable
-fun TimelinePlaceholderScreen(
-  onOpenExportPrep: () -> Unit,
-  modifier: Modifier = Modifier,
-) {
-  val spacing = LocalEndoLogSpacing.current
-
-  AdaptiveScreenContainer(modifier = modifier) {
-    LazyColumn(
-      modifier = Modifier.testTag("timeline_lazy_column"),
-      contentPadding = PaddingValues(horizontal = spacing.screenHorizontal, vertical = 16.dp),
-      verticalArrangement = Arrangement.spacedBy(spacing.itemGap),
-    ) {
-      item(key = "timeline_header") {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-          EndoLogStatusPill(text = stringResource(R.string.m1_build_badge))
-          Text(
-            text = stringResource(R.string.timeline_title),
-            style = MaterialTheme.typography.headlineSmall,
-            color = MaterialTheme.colorScheme.onBackground,
-          )
-          Text(
-            text = stringResource(R.string.timeline_subtitle),
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-          )
-        }
-      }
-
-      item(key = "timeline_empty") {
-        EndoLogCard {
-          Text(
-            text = stringResource(R.string.timeline_empty_title),
-            style = MaterialTheme.typography.titleMedium,
-          )
-          Text(
-            text = stringResource(R.string.timeline_empty_body),
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-          )
-          EndoLogSecondaryButton(
-            text = stringResource(R.string.timeline_action_export_prep),
-            onClick = onOpenExportPrep,
-            tag = "timeline_open_export_button",
-          )
-        }
-      }
-    }
-  }
-}
-
-@Composable
 fun InsightsPlaceholderScreen(
   modifier: Modifier = Modifier,
 ) {

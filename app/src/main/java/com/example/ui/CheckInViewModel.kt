@@ -15,6 +15,7 @@ import com.endolog.core.domain.model.CustomAnswer
 import com.endolog.core.domain.model.CustomAnswerType
 import com.endolog.core.domain.model.CustomQuestion
 import com.endolog.core.domain.model.FunctionImpact
+import com.endolog.core.domain.model.LifeEventType
 import com.endolog.core.domain.model.PainPattern
 import com.endolog.core.domain.model.TranscriptStatus
 import com.endolog.core.domain.model.VoiceNote
@@ -23,6 +24,7 @@ import com.endolog.core.domain.redflag.RedFlagCase
 import com.endolog.core.domain.redflag.RedFlagEvaluator
 import com.endolog.core.domain.redflag.RedFlagSymptoms
 import com.endolog.core.domain.repository.CustomQuestionSaveResult
+import com.endolog.core.domain.repository.LongitudinalSaveResult
 import com.endolog.core.domain.repository.TopQuestionSaveResult
 import com.endolog.core.domain.state.VisibilityState
 import com.endolog.core.domain.tier2.AutoTagExtractor
@@ -47,6 +49,7 @@ import com.endolog.core.domain.usecase.SameAsYesterdayOutcome
 import com.endolog.core.domain.usecase.SaveCheckInAndEvaluateRedFlagsUseCase
 import com.endolog.core.domain.usecase.SaveCheckInOutcome
 import com.endolog.core.domain.usecase.SaveCustomAnswerUseCase
+import com.endolog.core.domain.usecase.SaveLifeEventUseCase
 import com.endolog.core.domain.usecase.SaveVoiceNoteUseCase
 import com.endolog.core.domain.usecase.SetFlareModeUseCase
 import com.endolog.core.domain.usecase.SetTopQuestionUseCase
@@ -115,6 +118,8 @@ data class CheckInUiState(
   val customQuestionError: String? = null,
   val topQuestionBannerMessage: String? = null,
   val topQuestionValidationError: String? = null,
+  val lifeEventValidationError: String? = null,
+  val lifeEventBannerMessage: String? = null,
 )
 
 private data class LocalCheckInState(
@@ -133,6 +138,8 @@ private data class LocalCheckInState(
   val customQuestionError: String? = null,
   val topQuestionBannerMessage: String? = null,
   val topQuestionValidationError: String? = null,
+  val lifeEventValidationError: String? = null,
+  val lifeEventBannerMessage: String? = null,
 )
 
 private data class ObservedCheckInBundle(
@@ -171,6 +178,7 @@ class CheckInViewModel @Inject constructor(
   private val observeCustomAnswersUseCase: ObserveCustomAnswersUseCase,
   private val saveCustomAnswerUseCase: SaveCustomAnswerUseCase,
   private val setTopQuestionUseCase: SetTopQuestionUseCase,
+  private val saveLifeEventUseCase: SaveLifeEventUseCase,
   private val encryptedAudioStorage: EncryptedAudioStorage,
   private val voiceAudioRecorder: VoiceAudioRecorder,
   private val voiceAudioPlayer: VoiceAudioPlayer,
@@ -338,6 +346,8 @@ class CheckInViewModel @Inject constructor(
         customQuestionError = local.customQuestionError,
         topQuestionBannerMessage = local.topQuestionBannerMessage,
         topQuestionValidationError = local.topQuestionValidationError,
+        lifeEventValidationError = local.lifeEventValidationError,
+        lifeEventBannerMessage = local.lifeEventBannerMessage,
       )
     }.stateIn(
       scope = viewModelScope,
@@ -877,6 +887,52 @@ class CheckInViewModel @Inject constructor(
   fun clearTopQuestionFeedback() {
     localState.update {
       it.copy(topQuestionBannerMessage = null, topQuestionValidationError = null)
+    }
+  }
+
+  // ---- T20 Life Event Overflow Entry Point ----
+
+  fun saveLifeEventFromOverflow(
+    date: LocalDate,
+    title: String,
+    eventType: LifeEventType,
+    note: String?,
+    onSuccess: () -> Unit = {},
+  ) {
+    viewModelScope.launch {
+      when (
+        val result =
+          saveLifeEventUseCase(
+            date = date,
+            title = title,
+            eventType = eventType,
+            note = note,
+          )
+      ) {
+        is LongitudinalSaveResult.Saved -> {
+          localState.update {
+            it.copy(
+              lifeEventValidationError = null,
+              lifeEventBannerMessage = "Life event saved to Timeline.",
+            )
+          }
+          onSuccess()
+        }
+        is LongitudinalSaveResult.ValidationError -> {
+          localState.update {
+            it.copy(
+              lifeEventValidationError = result.reason,
+              lifeEventBannerMessage = null,
+            )
+          }
+        }
+      }
+    }
+  }
+
+  fun clearLifeEventFeedback() {
+    localState.update {
+      it.copy(lifeEventValidationError = null, lifeEventBannerMessage = null)
     }
   }
 

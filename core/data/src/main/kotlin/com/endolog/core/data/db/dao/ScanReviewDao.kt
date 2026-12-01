@@ -14,6 +14,9 @@ interface ScanReviewDao {
   @Query("SELECT * FROM scan_reviews ORDER BY date DESC")
   suspend fun getAll(): List<ScanReviewEntity>
 
+  @Query("SELECT * FROM scan_reviews WHERE id = :id LIMIT 1")
+  suspend fun getById(id: String): ScanReviewEntity?
+
   @Upsert
   suspend fun upsert(scanReview: ScanReviewEntity)
 

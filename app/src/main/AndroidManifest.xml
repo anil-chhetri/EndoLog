@@ -5,6 +5,8 @@
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
     <!-- M3 T12 point-of-need permission for encrypted on-device voice notes (optional; text fallback if denied). -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- M4 T17 point-of-need permission for optional delayed relief reminder (requested only when user enables reminder). -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application
         android:name=".EndoLogApplication"
@@ -26,6 +28,10 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <receiver
+            android:name=".notifications.ReliefReminderReceiver"
+            android:exported="false" />
     </application>
 
 </manifest>

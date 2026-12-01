@@ -8,6 +8,9 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface SideEffectEventDao {
+  @Query("SELECT * FROM side_effect_events ORDER BY date DESC, createdAt DESC")
+  fun observeAll(): Flow<List<SideEffectEventEntity>>
+
   @Query("SELECT * FROM side_effect_events WHERE treatmentId = :treatmentId ORDER BY date DESC")
   fun observeByTreatment(treatmentId: String): Flow<List<SideEffectEventEntity>>
 

@@ -14,6 +14,9 @@ interface CareTeamMemberDao {
   @Query("SELECT * FROM care_team_members ORDER BY role ASC")
   suspend fun getAll(): List<CareTeamMemberEntity>
 
+  @Query("SELECT * FROM care_team_members WHERE id = :id LIMIT 1")
+  suspend fun getById(id: String): CareTeamMemberEntity?
+
   @Upsert
   suspend fun upsert(member: CareTeamMemberEntity)
 

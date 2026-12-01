@@ -11,6 +11,7 @@ import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -19,6 +20,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.MoreVert
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -43,6 +50,7 @@ import com.endolog.core.domain.model.BleedingLevel
 import com.endolog.core.domain.model.CheckInSource
 import com.endolog.core.domain.model.CustomAnswerType
 import com.endolog.core.domain.model.FunctionImpact
+import com.endolog.core.domain.model.LifeEventType
 import com.endolog.core.domain.model.PainPattern
 import com.endolog.core.domain.model.VoiceNote
 import com.example.R
@@ -55,6 +63,7 @@ import com.example.ui.components.EndoLogFlareSuggestionBanner
 import com.example.ui.components.EndoLogScaleSelector
 import com.example.ui.components.EndoLogSecondaryButton
 import com.example.ui.components.EndoLogStatusPill
+import com.example.ui.components.LifeEventDialog
 import com.example.ui.components.ManageCustomQuestionsDialog
 import com.example.ui.components.MicPermissionRationaleDialog
 import com.example.ui.components.Tier2CustomQuestionsCard
@@ -120,6 +129,8 @@ fun CheckInScreen(
   onSaveCustomAnswer: (String, String) -> Unit = { _, _ -> },
   onSetTopQuestionFromPrompt: (String, () -> Unit) -> Unit = { _, _ -> },
   onClearTopQuestionFeedback: () -> Unit = {},
+  onSaveLifeEventFromOverflow: (LocalDate, String, LifeEventType, String?, () -> Unit) -> Unit = { _, _, _, _, _ -> },
+  onClearLifeEventFeedback: () -> Unit = {},
   onBackHome: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
@@ -131,6 +142,8 @@ fun CheckInScreen(
   var showMicRationaleDialog by rememberSaveable { mutableStateOf(false) }
   var showManageCustomDialog by rememberSaveable { mutableStateOf(false) }
   var showTopQuestionDialog by rememberSaveable { mutableStateOf(false) }
+  var showOverflowMenu by rememberSaveable { mutableStateOf(false) }
+  var showLifeEventDialog by rememberSaveable { mutableStateOf(false) }
 
   val micPermissionLauncher =
     rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -208,6 +221,22 @@ fun CheckInScreen(
     )
   }
 
+  if (showLifeEventDialog) {
+    LifeEventDialog(
+      todayDate = uiState.todayDate,
+      validationError = uiState.lifeEventValidationError,
+      onSave = { date, title, type, note ->
+        onSaveLifeEventFromOverflow(date, title, type, note) {
+          showLifeEventDialog = false
+        }
+      },
+      onDismiss = {
+        onClearLifeEventFeedback()
+        showLifeEventDialog = false
+      },
+    )
+  }
+
   AdaptiveScreenContainer(modifier = modifier) {
     LazyColumn(
       modifier = Modifier.testTag("checkin_lazy_column"),
@@ -241,16 +270,52 @@ fun CheckInScreen(
                 )
             }
 
-            if (checkIn?.source == CheckInSource.FLARE_QUICK) {
-              EndoLogStatusPill(
-                text = "Bad-day quick start",
-                modifier = Modifier.testTag("checkin_source_pill"),
-              )
-            } else if (checkIn?.source == CheckInSource.SAME_AS_YESTERDAY) {
-              EndoLogStatusPill(
-                text = "Copied yesterday",
-                modifier = Modifier.testTag("checkin_source_pill"),
-              )
+            Row(
+              horizontalArrangement = Arrangement.spacedBy(8.dp),
+              verticalAlignment = Alignment.CenterVertically,
+            ) {
+              if (checkIn?.source == CheckInSource.FLARE_QUICK) {
+                EndoLogStatusPill(
+                  text = "Bad-day quick start",
+                  modifier = Modifier.testTag("checkin_source_pill"),
+                )
+              } else if (checkIn?.source == CheckInSource.SAME_AS_YESTERDAY) {
+                EndoLogStatusPill(
+                  text = "Copied yesterday",
+                  modifier = Modifier.testTag("checkin_source_pill"),
+                )
+              }
+              Box {
+                IconButton(
+                  onClick = { showOverflowMenu = true },
+                  modifier =
+                    Modifier
+                      .minimumInteractiveComponentSize()
+                      .testTag("checkin_overflow_button"),
+                ) {
+                  Icon(
+                    imageVector = Icons.Outlined.MoreVert,
+                    contentDescription = stringResource(R.string.cd_checkin_more_actions),
+                  )
+                }
+                DropdownMenu(
+                  expanded = showOverflowMenu,
+                  onDismissRequest = { showOverflowMenu = false },
+                ) {
+                  DropdownMenuItem(
+                    text = { Text(stringResource(R.string.action_plus_life_event)) },
+                    onClick = {
+                      showOverflowMenu = false
+                      onClearLifeEventFeedback()
+                      showLifeEventDialog = true
+                    },
+                    modifier =
+                      Modifier
+                        .defaultMinSize(minHeight = 48.dp)
+                        .testTag("checkin_overflow_add_life_event"),
+                  )
+                }
+              }
             }
           }
 
@@ -265,6 +330,14 @@ fun CheckInScreen(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.testTag("checkin_last_logged_label"),
           )
+          if (!uiState.lifeEventBannerMessage.isNullOrBlank()) {
+            Text(
+              text = uiState.lifeEventBannerMessage,
+              style = MaterialTheme.typography.bodySmall,
+              color = MaterialTheme.colorScheme.primary,
+              modifier = Modifier.testTag("checkin_life_event_banner"),
+            )
+          }
         }
       }
 

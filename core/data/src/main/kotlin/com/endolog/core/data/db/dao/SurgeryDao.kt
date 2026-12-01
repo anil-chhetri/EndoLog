@@ -14,6 +14,9 @@ interface SurgeryDao {
   @Query("SELECT * FROM surgeries ORDER BY date DESC")
   suspend fun getAll(): List<SurgeryEntity>
 
+  @Query("SELECT * FROM surgeries WHERE id = :id LIMIT 1")
+  suspend fun getById(id: String): SurgeryEntity?
+
   @Upsert
   suspend fun upsert(surgery: SurgeryEntity)
 

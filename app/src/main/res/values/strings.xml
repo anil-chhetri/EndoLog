@@ -16,10 +16,11 @@
     <string name="cd_expand_section">Expand %1$s section</string>
     <string name="cd_collapse_section">Collapse %1$s section</string>
     <string name="cd_urgent_care_icon">Urgent care notice</string>
+    <string name="cd_checkin_more_actions">More check-in actions</string>
 
-    <!-- Build 3 / M3 labels -->
-    <string name="m1_build_badge">Build 3 · Tier 2 Capture</string>
-    <string name="m1_build_notice">Build 3 includes Flare Mode low-glare theme, Tier 1A/1B check-in, encrypted voice notes with offline transcription, rotating prompts with editable auto-tags, 1–3 custom pinned questions, and your active Top Question.</string>
+    <!-- Build 4 / M4 labels -->
+    <string name="m1_build_badge">Build 4 · Longitudinal Care</string>
+    <string name="m1_build_notice">Build 4 includes Flare Mode, Tier 1 &amp; Tier 2 capture, and all 8 longitudinal management modules plus Life Events on a single offline chronological Timeline.</string>
 
     <!-- Home -->
     <string name="home_title">EndoLog</string>
@@ -190,12 +191,39 @@
     <string name="red_flag_dismiss">I\'ve got help / Dismiss</string>
     <string name="red_flag_dialer_unavailable">No phone app is available on this device. Please dial %1$s directly.</string>
 
-    <!-- Timeline Placeholder -->
+    <!-- Timeline & M4 Longitudinal Modules (T16–T20) -->
     <string name="timeline_title">Timeline</string>
-    <string name="timeline_subtitle">Medical events, treatments, surgeries, scans, and optional life events appear chronologically here in M4.</string>
+    <string name="timeline_subtitle">Medical events, treatments, surgeries, scans, and optional life events appear chronologically here.</string>
+    <string name="timeline_header_title">Timeline &amp; Care Modules</string>
+    <string name="timeline_header_subtitle">All long-term treatments, rescue doses, surgeries, scans, care team, physio, comorbidities, and optional life events — stored encrypted offline.</string>
     <string name="timeline_empty_title">No timeline entries yet</string>
-    <string name="timeline_empty_body">Once M4 is enabled, management events will appear alongside your M2 daily check-ins here.</string>
-    <string name="timeline_action_export_prep">Preview Export Prep</string>
+    <string name="timeline_empty_body">Check-ins, treatments, rescue doses, surgeries, scans, and optional life events appear chronologically here as you log them.</string>
+    <string name="timeline_action_export_prep">Export Prep</string>
+    <string name="action_save">Save</string>
+    <string name="action_plus_life_event">+ Life event</string>
+    <string name="label_date_yyyy_mm_dd">Date (YYYY-MM-DD)</string>
+    <string name="label_note_optional">Note (optional)</string>
+    <string name="treatment_add_button">Add Treatment</string>
+    <string name="treatment_dialog_add_title">Add Treatment</string>
+    <string name="treatment_dialog_edit_title">Edit or Stop Treatment</string>
+    <string name="treatment_input_name">Treatment name</string>
+    <string name="treatment_input_dose">Dose / schedule</string>
+    <string name="treatment_input_regimen">Regimen type</string>
+    <string name="treatment_input_change_reason">Reason for change or stopping (required)</string>
+    <string name="med_add_button">Log Rescue Pain Dose</string>
+    <string name="med_dialog_title">Log Rescue Medication Dose</string>
+    <string name="med_input_drug">Medication name</string>
+    <string name="med_input_dose">Dose taken</string>
+    <string name="med_input_timing">Timing relative to pain peak</string>
+    <string name="med_log_relief_now">Log 0–10 relief score right now</string>
+    <string name="med_reminder_toggle_title">Gentle relief check-in reminder</string>
+    <string name="med_reminder_toggle_helper">Neutral lock-screen text only (no drug or pain info).</string>
+    <string name="med_reminder_rationale_title">Allow dose check-in reminder?</string>
+    <string name="med_reminder_rationale_body">If allowed, EndoLog shows one neutral reminder later: &quot;EndoLog: how are you feeling after your dose?&quot; — with zero drug or pain details on your lock screen. Declining will still save your dose.</string>
+    <string name="med_reminder_allow">Allow reminder</string>
+    <string name="med_reminder_skip">Save without reminder</string>
+    <string name="life_event_dialog_title">Add Life Event</string>
+    <string name="life_event_input_title">Title (max 120 chars)</string>
 
     <!-- Insights Placeholder -->
     <string name="insights_title">Insights</string>
@@ -231,5 +259,5 @@
     <string name="settings_privacy_body">Offline-first in V1.1. SQLCipher AES-256 database with Android Keystore key management, FLAG_SECURE screen privacy, zero cloud sync, zero ads, and zero analytics on clinical data.</string>
     <string name="settings_emergency_title">Regional Emergency Guidance Config</string>
     <string name="settings_emergency_format">Default locale: %1$s (%2$s / %3$s) — configurable; formal clinical/legal sign-off tracked in ISSUE-001.</string>
-    <string name="settings_version_label">App version: %1$s (Build 3 · M3)</string>
+    <string name="settings_version_label">App version: %1$s (Build 4 · M4)</string>
 </resources>

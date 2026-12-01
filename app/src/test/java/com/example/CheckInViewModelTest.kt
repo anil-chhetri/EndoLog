@@ -9,6 +9,7 @@ import com.endolog.core.domain.model.CheckInSource
 import com.endolog.core.domain.model.DatabaseDiagnostics
 import com.endolog.core.domain.model.FertilityStatus
 import com.endolog.core.domain.model.FunctionImpact
+import com.endolog.core.domain.model.LifeEventType
 import com.endolog.core.domain.model.OnboardingStatePreset
 import com.endolog.core.domain.model.Profile
 import com.endolog.core.domain.model.Treatment
@@ -38,6 +39,7 @@ import com.endolog.core.domain.usecase.ObserveVisibilityStateUseCase
 import com.endolog.core.domain.usecase.ObserveVoiceNotesUseCase
 import com.endolog.core.domain.usecase.SaveCheckInAndEvaluateRedFlagsUseCase
 import com.endolog.core.domain.usecase.SaveCustomAnswerUseCase
+import com.endolog.core.domain.usecase.SaveLifeEventUseCase
 import com.endolog.core.domain.usecase.SaveVoiceNoteUseCase
 import com.endolog.core.domain.usecase.SetFlareModeUseCase
 import com.endolog.core.domain.usecase.SetTopQuestionUseCase
@@ -104,6 +106,7 @@ class CheckInViewModelTest {
     prefsRepo: FakePrefsRepo,
     profileRepo: FakeProfileRepo,
     tier2Repo: FakeTier2Repository = FakeTier2Repository(fixedClock),
+    longitudinalRepo: FakeLongitudinalRepository = FakeLongitudinalRepository(fixedClock),
     audioStorage: EncryptedAudioStorage =
       EncryptedAudioStorage(
         audioDirectoryProvider = { tempFolder.root },
@@ -136,6 +139,7 @@ class CheckInViewModelTest {
       observeCustomAnswersUseCase = ObserveCustomAnswersUseCase(tier2Repo),
       saveCustomAnswerUseCase = SaveCustomAnswerUseCase(tier2Repo),
       setTopQuestionUseCase = SetTopQuestionUseCase(tier2Repo),
+      saveLifeEventUseCase = SaveLifeEventUseCase(longitudinalRepo),
       encryptedAudioStorage = audioStorage,
       voiceAudioRecorder = recorder,
       voiceAudioPlayer = player,
@@ -380,6 +384,45 @@ class CheckInViewModelTest {
     vm.saveCustomAnswer(q1Id, "Yes")
     advanceUntilIdle()
     assertEquals("Yes", vm.uiState.value.customAnswers[q1Id])
+
+    collectJob.cancel()
+  }
+
+  @Test
+  fun saveLifeEventFromOverflow_validatesMax120Chars_andSavesValidEvent() = runTest {
+    val longitudinalRepo = FakeLongitudinalRepository(fixedClock)
+    val vm =
+      createViewModel(
+        clinicalRepo = FakeClinicalRepo(),
+        prefsRepo = FakePrefsRepo(),
+        profileRepo = FakeProfileRepo(OnboardingStatePreset.STANDARD_CYCLIC),
+        longitudinalRepo = longitudinalRepo,
+      )
+    val collectJob = launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect() }
+    advanceUntilIdle()
+
+    vm.saveLifeEventFromOverflow(
+      date = today,
+      title = "x".repeat(121),
+      eventType = LifeEventType.WORK,
+      note = null,
+    )
+    advanceUntilIdle()
+    assertNotNull(vm.uiState.value.lifeEventValidationError)
+    assertTrue(longitudinalRepo.observeLifeEvents().first().isEmpty())
+
+    var savedCallbackRan = false
+    vm.saveLifeEventFromOverflow(
+      date = today,
+      title = "Long work conference trip",
+      eventType = LifeEventType.TRAVEL,
+      note = "Lots of walking",
+      onSuccess = { savedCallbackRan = true },
+    )
+    advanceUntilIdle()
+    assertTrue(savedCallbackRan)
+    assertNull(vm.uiState.value.lifeEventValidationError)
+    assertEquals(1, longitudinalRepo.observeLifeEvents().first().size)
 
     collectJob.cancel()
   }

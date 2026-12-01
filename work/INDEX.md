@@ -20,11 +20,11 @@
 | T13 | `work/T13-prompts-autotags.md` | M3 | T12 | Done | Android Eng | 2026-11-30 |
 | T14 | `work/T14-custom-questions-topquestion.md` | M3 | T13 | Done | Android Eng | 2026-11-30 |
 | T15 | `work/T15-m3-hardening-build3.md` | M3 | T12–T14 | Done | Android Eng | 2026-11-30 |
-| T16 | `work/T16-treatment-adherence.md` | M4 | T15 | Not started | — | — |
-| T17 | `work/T17-rescue-meds-reminder.md` | M4 | T16 | Not started | — | — |
-| T18 | `work/T18-surgery-scan-review.md` | M4 | T17 | Not started | — | — |
-| T19 | `work/T19-careteam-physio-comorbidities.md` | M4 | T18 | Not started | — | — |
-| T20 | `work/T20-life-events-timeline.md` | M4 | T19 | Not started | — | — |
+| T16 | `work/T16-treatment-adherence.md` | M4 | T15 | Done | Android Eng | 2026-11-30 |
+| T17 | `work/T17-rescue-meds-reminder.md` | M4 | T16 | Done | Android Eng | 2026-11-30 |
+| T18 | `work/T18-surgery-scan-review.md` | M4 | T17 | Done | Android Eng | 2026-11-30 |
+| T19 | `work/T19-careteam-physio-comorbidities.md` | M4 | T18 | Done | Android Eng | 2026-11-30 |
+| T20 | `work/T20-life-events-timeline.md` | M4 | T19 | Done | Android Eng | 2026-11-30 |
 | T21 | `work/T21-m4-hardening-build4.md` | M4 | T16–T20 | Not started | — | — |
 | T22 | `work/T22-baseline-flare-recovery.md` | M5 | T21 | Not started | — | — |
 | T23 | `work/T23-treatment-response-recurrence.md` | M5 | T22 | Not started | — | — |

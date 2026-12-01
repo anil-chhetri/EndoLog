@@ -14,6 +14,9 @@ interface MedicationDoseDao {
   @Query("SELECT * FROM medication_doses ORDER BY takenAt DESC")
   suspend fun getAll(): List<MedicationDoseEntity>
 
+  @Query("SELECT * FROM medication_doses WHERE id = :id LIMIT 1")
+  suspend fun getById(id: String): MedicationDoseEntity?
+
   @Upsert
   suspend fun upsert(dose: MedicationDoseEntity)
 

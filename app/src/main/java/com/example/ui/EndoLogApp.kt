@@ -82,7 +82,7 @@ import com.example.ui.screens.InsightsPlaceholderScreen
 import com.example.ui.screens.LockScreen
 import com.example.ui.screens.OnboardingScreen
 import com.example.ui.screens.SettingsScreen
-import com.example.ui.screens.TimelinePlaceholderScreen
+import com.example.ui.screens.TimelineScreen
 import com.example.ui.theme.EndoLogTheme
 
 private data class TopLevelDestination(
@@ -538,13 +538,72 @@ private fun EndoLogNavHost(
         onSaveCustomAnswer = checkInViewModel::saveCustomAnswer,
         onSetTopQuestionFromPrompt = checkInViewModel::setTopQuestionFromPrompt,
         onClearTopQuestionFeedback = checkInViewModel::clearTopQuestionFeedback,
+        onSaveLifeEventFromOverflow = checkInViewModel::saveLifeEventFromOverflow,
+        onClearLifeEventFeedback = checkInViewModel::clearLifeEventFeedback,
         onBackHome = { navigateToTopLevel(navController, HomeRoute) },
       )
     }
 
     composable<TimelineRoute> {
-      TimelinePlaceholderScreen(
+      val timelineViewModel: TimelineViewModel = hiltViewModel()
+      val timelineState by timelineViewModel.uiState.collectAsStateWithLifecycle()
+      TimelineScreen(
+        uiState = timelineState,
+        onSelectSection = timelineViewModel::selectSection,
+        onSelectTimelineFilter = timelineViewModel::selectTimelineFilter,
+        onClearDialogError = timelineViewModel::clearDialogError,
         onOpenExportPrep = { navController.navigate(ExportRoute) },
+        onSaveTreatment = timelineViewModel::saveTreatment,
+        onLogTreatmentDose = timelineViewModel::logTreatmentDose,
+        onLogSideEffect = { id, type, sev, note, onSuccess ->
+          timelineViewModel.logSideEffect(
+            treatmentId = id,
+            sideEffectType = type,
+            severity = sev,
+            note = note,
+            onSuccess = onSuccess,
+          )
+        },
+        onDeleteSideEffect = timelineViewModel::deleteSideEffect,
+        onLogMedicationDose = { drug, doseText, timing, relief, reminder, delayMins, granted, onSuccess ->
+          timelineViewModel.logMedicationDose(
+            drugName = drug,
+            doseText = doseText,
+            timing = timing,
+            reliefScore = relief,
+            scheduleReminder = reminder,
+            reminderDelayMinutes = delayMins,
+            notificationPermissionGranted = granted,
+            onSuccess = onSuccess,
+          )
+        },
+        onLogMedicationRelief = timelineViewModel::logMedicationRelief,
+        onDeleteMedicationDose = timelineViewModel::deleteMedicationDose,
+        onRequestBaselineSuggestion = timelineViewModel::loadPreSurgeryBaselineSuggestion,
+        onSaveSurgery = timelineViewModel::saveSurgery,
+        onDeleteSurgery = timelineViewModel::deleteSurgery,
+        onSaveScanReview = timelineViewModel::saveScanReview,
+        onDeleteScanReview = timelineViewModel::deleteScanReview,
+        onSaveCareTeamMember = timelineViewModel::saveCareTeamMember,
+        onDeleteCareTeamMember = timelineViewModel::deleteCareTeamMember,
+        onSavePhysioLog = { date, tightness, examPain, exercisesDone, response, notes, onSuccess ->
+          timelineViewModel.savePhysioLog(
+            existingId = null,
+            date = date,
+            tightnessLevel = tightness,
+            painWithExam = examPain,
+            exercisesDone = exercisesDone,
+            response = response,
+            notes = notes,
+            onSuccess = onSuccess,
+          )
+        },
+        onDeletePhysioLog = timelineViewModel::deletePhysioLog,
+        onToggleComorbidityFlare = { condition, flaring ->
+          timelineViewModel.toggleComorbidityFlare(condition, flaring)
+        },
+        onUpdateFertilityStatus = timelineViewModel::updateFertilityStatus,
+        onSaveLifeEvent = timelineViewModel::saveLifeEvent,
       )
     }
 
