@@ -31,4 +31,7 @@ data object SettingsRoute
 data object DataBackupRoute
 
 @Serializable
+data object HelpRoute
+
+@Serializable
 data object DbDiagnosticsRoute

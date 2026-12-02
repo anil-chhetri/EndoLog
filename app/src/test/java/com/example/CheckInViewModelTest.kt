@@ -30,6 +30,7 @@ import com.endolog.core.domain.usecase.ApplySameAsYesterdayUseCase
 import com.endolog.core.domain.usecase.DeactivateCustomQuestionUseCase
 import com.endolog.core.domain.usecase.DeleteVoiceNoteUseCase
 import com.endolog.core.domain.usecase.DismissRedFlagPromptUseCase
+import com.endolog.core.domain.usecase.GetCheckInByDateUseCase
 import com.endolog.core.domain.usecase.ObserveActiveCustomQuestionsUseCase
 import com.endolog.core.domain.usecase.ObserveAllCheckInsUseCase
 import com.endolog.core.domain.usecase.ObserveAppPreferencesUseCase
@@ -129,6 +130,7 @@ class CheckInViewModelTest {
       )
     return CheckInViewModel(
       observeCheckInByDateUseCase = ObserveCheckInByDateUseCase(clinicalRepo),
+      getCheckInByDateUseCase = GetCheckInByDateUseCase(clinicalRepo),
       observeAllCheckInsUseCase = ObserveAllCheckInsUseCase(clinicalRepo),
       observeMostRecentCheckInUseCase = ObserveMostRecentCheckInUseCase(clinicalRepo),
       observeVisibilityStateUseCase = ObserveVisibilityStateUseCase(profileRepo, StateResolver()),
@@ -505,6 +507,94 @@ class CheckInViewModelTest {
     vm.nextMonth()
     advanceUntilIdle()
     assertEquals(YearMonth.from(today), vm.uiState.value.visibleMonth)
+
+    collectJob.cancel()
+  }
+
+  @Test
+  fun coldCacheBackDateUpdate_preservesExistingFields_withoutOverwriting() = runTest {
+    val clinicalRepo = FakeClinicalRepo()
+    val prefsRepo = FakePrefsRepo()
+    val profileRepo = FakeProfileRepo(OnboardingStatePreset.STANDARD_CYCLIC)
+    val fiveDaysAgo = today.minusDays(5)
+
+    clinicalRepo.upsertCheckIn(
+      CheckIn(
+        id = "existing-backdate",
+        date = fiveDaysAgo,
+        overallPain = 8,
+        painLocations = listOf("Pelvis", "Lower back"),
+        functionImpact = FunctionImpact.LIMITED_HOME,
+        goodDay = false,
+        fatigue = 7,
+        freeTextNote = "Needed heat pad",
+        isPartial = false,
+        createdAt = now.minusDays(5),
+        updatedAt = now.minusDays(5),
+      ),
+    )
+
+    // Construct VM fresh so lastPersistedCheckIns is completely cold, then mutate immediately before collection emits
+    val vm = createViewModel(clinicalRepo, prefsRepo, profileRepo)
+    vm.selectDate(fiveDaysAgo)
+    vm.selectOverallPain(4)
+    vm.selectGoodDay(true)
+    advanceUntilIdle()
+
+    val updated = clinicalRepo.getCheckInByDate(fiveDaysAgo)!!
+    assertEquals("existing-backdate", updated.id)
+    assertEquals(4, updated.overallPain)
+    assertEquals(true, updated.goodDay)
+    assertEquals(listOf("Pelvis", "Lower back"), updated.painLocations)
+    assertEquals(FunctionImpact.LIMITED_HOME, updated.functionImpact)
+    assertEquals(7, updated.fatigue)
+    assertEquals("Needed heat pad", updated.freeTextNote)
+    assertFalse(updated.isPartial)
+  }
+
+  @Test
+  fun backDateUpdate_modifiesFieldsAndClearsFreeText_recomputingPartialAndPersisting() = runTest {
+    val clinicalRepo = FakeClinicalRepo()
+    val prefsRepo = FakePrefsRepo()
+    val profileRepo = FakeProfileRepo(OnboardingStatePreset.STANDARD_CYCLIC)
+    val vm = createViewModel(clinicalRepo, prefsRepo, profileRepo)
+
+    val collectJob = launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect() }
+    advanceUntilIdle()
+
+    val tenDaysAgo = today.minusDays(10)
+    vm.selectDate(tenDaysAgo)
+    vm.selectOverallPain(7)
+    advanceUntilIdle()
+    assertTrue(clinicalRepo.getCheckInByDate(tenDaysAgo)!!.isPartial)
+
+    // Complete Tier 1A fields + add note
+    vm.togglePainLocation("Pelvis")
+    vm.selectFunctionImpact(FunctionImpact.STAYED_HOME)
+    vm.selectGoodDay(false)
+    vm.onFreeTextChanged("Initial note")
+    advanceUntilIdle()
+    var saved = clinicalRepo.getCheckInByDate(tenDaysAgo)!!
+    assertFalse(saved.isPartial)
+    assertEquals("Initial note", saved.freeTextNote)
+
+    // Leave for Today, come back, edit & clear note -> note clears cleanly and updated values persist
+    vm.selectToday()
+    advanceUntilIdle()
+    vm.selectDate(tenDaysAgo)
+    advanceUntilIdle()
+
+    vm.selectOverallPain(3)
+    vm.selectGoodDay(true)
+    vm.onFreeTextChanged("")
+    vm.flushFreeTextNote()
+    advanceUntilIdle()
+
+    saved = clinicalRepo.getCheckInByDate(tenDaysAgo)!!
+    assertEquals(3, saved.overallPain)
+    assertEquals(true, saved.goodDay)
+    assertNull(saved.freeTextNote)
+    assertFalse(saved.isPartial)
 
     collectJob.cancel()
   }

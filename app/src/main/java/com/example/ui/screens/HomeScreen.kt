@@ -5,7 +5,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.EditNote
+import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -28,8 +32,11 @@ import com.example.R
 import com.example.ui.components.EndoLogCard
 import com.example.ui.components.EndoLogFlareSuggestionBanner
 import com.example.ui.components.EndoLogFlareToggleRow
+import com.example.ui.components.EndoLogIconBadge
+import com.example.ui.components.EndoLogPainBar
 import com.example.ui.components.EndoLogPrimaryButton
 import com.example.ui.components.EndoLogSecondaryButton
+import com.example.ui.components.EndoLogSectionHeader
 import com.example.ui.components.EndoLogStatusPill
 import com.example.ui.components.TopQuestionEditorDialog
 import com.example.ui.components.TopQuestionSummaryCard
@@ -90,14 +97,18 @@ fun HomeScreen(
       verticalArrangement = Arrangement.spacedBy(spacing.itemGap),
     ) {
       item(key = "home_status") {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-          EndoLogStatusPill(text = stringResource(R.string.m1_build_badge))
+        Row(
+          modifier = Modifier.fillMaxWidth(),
+          horizontalArrangement = Arrangement.SpaceBetween,
+          verticalAlignment = Alignment.CenterVertically,
+        ) {
           Text(
             text = lastLoggedText,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.testTag("home_last_logged_label"),
+            modifier = Modifier.weight(1f).testTag("home_last_logged_label"),
           )
+          EndoLogStatusPill(text = stringResource(R.string.m1_build_badge))
         }
       }
 
@@ -111,17 +122,24 @@ fun HomeScreen(
       }
 
       item(key = "home_today_card") {
-        EndoLogCard {
+        EndoLogCard(isHero = true) {
           Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
           ) {
-            Text(
-              text = stringResource(R.string.home_today_card_title),
-              style = MaterialTheme.typography.titleLarge,
-              color = MaterialTheme.colorScheme.onSurface,
-            )
+            Row(
+              modifier = Modifier.weight(1f),
+              horizontalArrangement = Arrangement.spacedBy(12.dp),
+              verticalAlignment = Alignment.CenterVertically,
+            ) {
+              EndoLogIconBadge(icon = Icons.Outlined.EditNote)
+              Text(
+                text = stringResource(R.string.home_today_card_title),
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+              )
+            }
             when {
               todayCheckIn == null -> Unit
               todayCheckIn.isPartial ->
@@ -140,12 +158,15 @@ fun HomeScreen(
           }
 
           if (todayCheckIn?.overallPain != null) {
-            Text(
-              text = "Overall Pain: ${todayCheckIn.overallPain} / 10",
-              style = TabularNumberStyle,
-              color = MaterialTheme.colorScheme.primary,
-              modifier = Modifier.testTag("home_today_pain_summary"),
-            )
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+              Text(
+                text = "Overall Pain: ${todayCheckIn.overallPain} / 10",
+                style = TabularNumberStyle,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.testTag("home_today_pain_summary"),
+              )
+              EndoLogPainBar(painScore = todayCheckIn.overallPain!!)
+            }
           }
 
           Text(
@@ -170,26 +191,45 @@ fun HomeScreen(
             tag = "home_open_checkin_button",
           )
 
-          EndoLogSecondaryButton(
-            text = stringResource(R.string.home_action_log_bad_day),
-            onClick = onLogBadDay,
-            tag = "home_log_bad_day_button",
-          )
+          Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+          ) {
+            EndoLogSecondaryButton(
+              text = stringResource(R.string.home_action_log_bad_day),
+              onClick = onLogBadDay,
+              tag = "home_log_bad_day_button",
+              modifier = Modifier.weight(1f),
+            )
 
-          EndoLogSecondaryButton(
-            text = stringResource(R.string.home_action_export_prep),
-            onClick = onOpenExportPrep,
-            tag = "home_open_export_button",
-          )
+            EndoLogSecondaryButton(
+              text = stringResource(R.string.home_action_export_prep),
+              onClick = onOpenExportPrep,
+              tag = "home_open_export_button",
+              modifier = Modifier.weight(1f),
+            )
+          }
         }
+      }
+
+      item(key = "home_top_question") {
+        TopQuestionSummaryCard(
+          activeTopQuestion = activeTopQuestion,
+          onEditClick = {
+            onClearTopQuestionError()
+            showTopQuestionDialog = true
+          },
+          buttonTag = "home_top_question_edit_button",
+          questionTag = "home_top_question_text",
+        )
       }
 
       if (profile != null && visibilityState != null) {
         item(key = "home_profile_state_card") {
           EndoLogCard {
-            Text(
-              text = stringResource(R.string.home_profile_state_title),
-              style = MaterialTheme.typography.titleMedium,
+            EndoLogSectionHeader(
+              title = stringResource(R.string.home_profile_state_title),
+              icon = Icons.Outlined.Tune,
             )
             Text(
               text =
@@ -219,18 +259,6 @@ fun HomeScreen(
         }
       }
 
-      item(key = "home_top_question") {
-        TopQuestionSummaryCard(
-          activeTopQuestion = activeTopQuestion,
-          onEditClick = {
-            onClearTopQuestionError()
-            showTopQuestionDialog = true
-          },
-          buttonTag = "home_top_question_edit_button",
-          questionTag = "home_top_question_text",
-        )
-      }
-
       item(key = "home_flare_toggle") {
         EndoLogFlareToggleRow(
           checked = isFlareModeEnabled,
@@ -240,13 +268,12 @@ fun HomeScreen(
       }
 
       item(key = "home_scaffolding_notice") {
-        EndoLogCard {
-          Text(
-            text = stringResource(R.string.m1_build_notice),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-          )
-        }
+        Text(
+          text = stringResource(R.string.m1_build_notice),
+          style = MaterialTheme.typography.bodySmall,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+          modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
+        )
       }
     }
   }

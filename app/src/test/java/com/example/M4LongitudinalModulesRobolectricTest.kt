@@ -6,7 +6,9 @@ import android.app.Notification
 import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -15,6 +17,8 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import java.time.LocalDate
+import java.time.YearMonth
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
@@ -646,5 +650,193 @@ class M4LongitudinalModulesRobolectricTest {
     }
     composeTestRule.onNodeWithTag("export_top_question_text")
       .assertTextContains("Should we review pelvic physio response?", substring = true)
+  }
+
+  @Test
+  fun issue003_backDateCreateAndUpdate_acrossCheckInTimelineAndModules() {
+    val today = LocalDate.now()
+    val yesterday = today.minusDays(1)
+    val twoDaysAgo = today.minusDays(2)
+    val threeDaysAgo = today.minusDays(3)
+    val fourDaysAgo = today.minusDays(4)
+    val fiveDaysAgo = today.minusDays(5)
+    val thirtyDaysAgo = today.minusDays(30)
+
+    completeOnboardingAndOpenTimeline()
+
+    // 1. Log a back-dated Check-In for 3 days ago, then jump from Timeline card 'Update log' to edit it
+    composeTestRule.onNodeWithTag("nav_checkin_tab").performClick()
+    composeTestRule.waitUntil(timeoutMillis = 10_000) {
+      composeTestRule.onAllNodesWithTag("checkin_window_badge").fetchSemanticsNodes().isNotEmpty()
+    }
+    if (YearMonth.from(threeDaysAgo) != YearMonth.from(today)) {
+      composeTestRule.onNodeWithTag("checkin_lazy_column")
+        .performScrollToNode(hasTestTag("checkin_calendar_prev_month"))
+      composeTestRule.onNodeWithTag("checkin_calendar_prev_month").performScrollTo().performClick()
+      composeTestRule.waitForIdle()
+    }
+    composeTestRule.onNodeWithTag("checkin_lazy_column")
+      .performScrollToNode(hasTestTag("checkin_calendar_day_$threeDaysAgo"))
+    composeTestRule.onNodeWithTag("checkin_calendar_day_$threeDaysAgo").performScrollTo().performClick()
+    composeTestRule.onNodeWithTag("checkin_lazy_column").performScrollToNode(hasTestTag("checkin_pain_5"))
+    composeTestRule.onNodeWithTag("checkin_pain_5").performScrollTo().performClick()
+    composeTestRule.onNodeWithTag("checkin_lazy_column").performScrollToNode(hasTestTag("checkin_location_pelvis"))
+    composeTestRule.onNodeWithTag("checkin_location_pelvis").performScrollTo().performClick()
+    composeTestRule.onNodeWithTag("checkin_lazy_column").performScrollToNode(hasTestTag("checkin_function_stayed_home"))
+    composeTestRule.onNodeWithTag("checkin_function_stayed_home").performScrollTo().performClick()
+    composeTestRule.onNodeWithTag("checkin_lazy_column").performScrollToNode(hasTestTag("checkin_good_day_no"))
+    composeTestRule.onNodeWithTag("checkin_good_day_no").performScrollTo().performClick()
+    composeTestRule.onNodeWithTag("checkin_lazy_column").performScrollToNode(hasTestTag("checkin_status_pill"))
+    composeTestRule.waitUntil(timeoutMillis = 10_000) {
+      composeTestRule.onAllNodesWithText("Saved").fetchSemanticsNodes().isNotEmpty()
+    }
+
+    composeTestRule.onNodeWithTag("nav_timeline_tab").performClick()
+    waitAndScrollToTimelineNode("timeline_checkin_edit_0")
+    composeTestRule.onNodeWithTag("timeline_checkin_edit_0").performScrollTo().performClick()
+    composeTestRule.waitUntil(timeoutMillis = 10_000) {
+      composeTestRule.onAllNodesWithTag("checkin_window_past_banner").fetchSemanticsNodes().isNotEmpty()
+    }
+    composeTestRule.onNodeWithTag("checkin_lazy_column").performScrollToNode(hasTestTag("checkin_pain_3"))
+    composeTestRule.onNodeWithTag("checkin_pain_3").performScrollTo().performClick()
+    composeTestRule.onNodeWithTag("checkin_lazy_column").performScrollToNode(hasTestTag("checkin_good_day_yes"))
+    composeTestRule.onNodeWithTag("checkin_good_day_yes").performScrollTo().performClick()
+    composeTestRule.waitForIdle()
+
+    // Return to Timeline -> Check-In card shows updated score
+    composeTestRule.onNodeWithTag("nav_timeline_tab").performClick()
+    composeTestRule.waitUntil(timeoutMillis = 10_000) {
+      runCatching {
+        composeTestRule.onNodeWithTag("timeline_lazy_column")
+          .performScrollToNode(hasText("Pain 3/10", substring = true))
+      }.isSuccess
+    }
+
+    // 2. Treatments: back-dated start date, back-dated dose log (-1d), back-dated side effect, back-dated stop date
+    waitAndScrollToTimelineNode("timeline_tab_treatments")
+    composeTestRule.onNodeWithTag("timeline_tab_treatments").performScrollTo().performClick()
+    waitAndScrollToTimelineNode("treatment_add_button")
+    composeTestRule.onNodeWithTag("treatment_add_button").performScrollTo().performClick()
+    composeTestRule.waitUntil(timeoutMillis = 10_000) {
+      composeTestRule.onAllNodesWithTag("treatment_editor_dialog").fetchSemanticsNodes().isNotEmpty()
+    }
+    composeTestRule.onNodeWithTag("treatment_name_input").performScrollTo().performTextReplacement("Progestin")
+    composeTestRule.onNodeWithTag("treatment_dose_input").performScrollTo().performTextReplacement("5 mg daily")
+    composeTestRule.onNodeWithTag("treatment_start_date_input")
+      .performScrollTo()
+      .performTextReplacement(thirtyDaysAgo.toString())
+    composeTestRule.onNodeWithTag("treatment_save_button").performClick()
+    waitForDialogClosed("treatment_editor_dialog")
+
+    waitAndScrollToTimelineNode("treatment_dose_prev_day_button")
+    composeTestRule.onNodeWithTag("treatment_dose_prev_day_button").performScrollTo().performClick()
+    waitAndScrollToTimelineNode("treatment_log_taken_0")
+    composeTestRule.onNodeWithTag("treatment_log_taken_0").performScrollTo().performClick()
+    waitAndScrollToTimelineNode("timeline_feedback_banner")
+    composeTestRule.onNodeWithTag("timeline_feedback_banner")
+      .assertTextContains(yesterday.toString(), substring = true)
+
+    waitAndScrollToTimelineNode("treatment_add_side_effect_0")
+    composeTestRule.onNodeWithTag("treatment_add_side_effect_0").performScrollTo().performClick()
+    composeTestRule.waitUntil(timeoutMillis = 10_000) {
+      composeTestRule.onAllNodesWithTag("side_effect_dialog").fetchSemanticsNodes().isNotEmpty()
+    }
+    composeTestRule.onNodeWithTag("side_effect_date_input")
+      .performScrollTo()
+      .performTextReplacement(fiveDaysAgo.toString())
+    composeTestRule.onNodeWithTag("side_effect_type_headache").performScrollTo().performClick()
+    composeTestRule.onNodeWithTag("side_effect_save_button").performClick()
+    waitForDialogClosed("side_effect_dialog")
+    composeTestRule.waitUntil(timeoutMillis = 10_000) {
+      runCatching {
+        composeTestRule.onNodeWithTag("timeline_lazy_column")
+          .performScrollToNode(hasText("$fiveDaysAgo · Headache", substring = true))
+      }.isSuccess
+    }
+
+    waitAndScrollToTimelineNode("treatment_edit_0")
+    composeTestRule.onNodeWithTag("treatment_edit_0").performScrollTo().performClick()
+    composeTestRule.waitUntil(timeoutMillis = 10_000) {
+      composeTestRule.onAllNodesWithTag("treatment_editor_dialog").fetchSemanticsNodes().isNotEmpty()
+    }
+    composeTestRule.onNodeWithTag("treatment_active_switch").performScrollTo().performClick()
+    composeTestRule.onNodeWithTag("treatment_end_date_input")
+      .performScrollTo()
+      .performTextReplacement(twoDaysAgo.toString())
+    composeTestRule.onNodeWithTag("treatment_change_reason_input")
+      .performScrollTo()
+      .performTextReplacement("Stopped earlier for plan review")
+    composeTestRule.onNodeWithTag("treatment_save_button").performClick()
+    waitForDialogClosed("treatment_editor_dialog")
+    composeTestRule.waitUntil(timeoutMillis = 10_000) {
+      runCatching {
+        composeTestRule.onNodeWithTag("timeline_lazy_column")
+          .performScrollToNode(hasText("Stopped $twoDaysAgo", substring = true))
+      }.isSuccess
+    }
+
+    // 3. Rescue Meds: back-dated entry disables delayed reminder switch and saves under chosen date
+    waitAndScrollToTimelineNode("timeline_tab_meds")
+    composeTestRule.onNodeWithTag("timeline_tab_meds").performScrollTo().performClick()
+    waitAndScrollToTimelineNode("rescue_med_add_button")
+    composeTestRule.onNodeWithTag("rescue_med_add_button").performScrollTo().performClick()
+    composeTestRule.waitUntil(timeoutMillis = 10_000) {
+      composeTestRule.onAllNodesWithTag("rescue_med_dialog").fetchSemanticsNodes().isNotEmpty()
+    }
+    composeTestRule.onNodeWithTag("med_drug_input").performScrollTo().performTextReplacement("Codeine")
+    composeTestRule.onNodeWithTag("med_dose_input").performScrollTo().performTextReplacement("30 mg")
+    composeTestRule.onNodeWithTag("med_date_input").performScrollTo().performTextReplacement(fourDaysAgo.toString())
+    composeTestRule.onNodeWithTag("med_reminder_switch").performScrollTo().assertIsNotEnabled()
+    composeTestRule.onNodeWithTag("med_save_button").performClick()
+    waitForDialogClosed("rescue_med_dialog")
+    composeTestRule.waitUntil(timeoutMillis = 10_000) {
+      runCatching {
+        composeTestRule.onNodeWithTag("timeline_lazy_column")
+          .performScrollToNode(hasText(fourDaysAgo.toString(), substring = true))
+      }.isSuccess
+    }
+
+    // 4. Comorbidities: create & update (toggle on then off) for a back date without mutating Today
+    waitAndScrollToTimelineNode("timeline_tab_care_health")
+    composeTestRule.onNodeWithTag("timeline_tab_care_health").performScrollTo().performClick()
+    waitAndScrollToTimelineNode("comorbidity_prev_day_button")
+    composeTestRule.onNodeWithTag("comorbidity_prev_day_button").performScrollTo().performClick()
+    composeTestRule.waitUntil(timeoutMillis = 10_000) {
+      composeTestRule.onAllNodesWithText("Comorbidity Flares ($yesterday)", substring = true)
+        .fetchSemanticsNodes().isNotEmpty()
+    }
+    composeTestRule.onNodeWithTag("comorbidity_toggle_migraine").performScrollTo().performClick()
+    composeTestRule.waitUntil(timeoutMillis = 10_000) {
+      composeTestRule.onNodeWithTag("comorbidity_toggle_migraine")
+        .fetchSemanticsNode()
+        .config
+        .getOrElseNullable(SemanticsProperties.StateDescription) { null } == "Selected"
+    }
+    composeTestRule.onNodeWithTag("comorbidity_toggle_migraine").performScrollTo().performClick()
+    composeTestRule.waitUntil(timeoutMillis = 10_000) {
+      composeTestRule.onNodeWithTag("comorbidity_toggle_migraine")
+        .fetchSemanticsNode()
+        .config
+        .getOrElseNullable(SemanticsProperties.StateDescription) { null } != "Selected"
+    }
+    composeTestRule.onNodeWithTag("comorbidity_toggle_ibs").performScrollTo().performClick()
+    composeTestRule.waitUntil(timeoutMillis = 10_000) {
+      composeTestRule.onNodeWithTag("comorbidity_toggle_ibs")
+        .fetchSemanticsNode()
+        .config
+        .getOrElseNullable(SemanticsProperties.StateDescription) { null } == "Selected"
+    }
+
+    waitAndScrollToTimelineNode("timeline_tab_timeline")
+    composeTestRule.onNodeWithTag("timeline_tab_timeline").performScrollTo().performClick()
+    waitAndScrollToTimelineNode("timeline_filter_comorbidity")
+    composeTestRule.onNodeWithTag("timeline_filter_comorbidity").performScrollTo().performClick()
+    composeTestRule.waitUntil(timeoutMillis = 10_000) {
+      runCatching {
+        composeTestRule.onNodeWithTag("timeline_lazy_column")
+          .performScrollToNode(hasText("IBS", substring = true))
+      }.isSuccess
+    }
+    assertTrue(composeTestRule.onAllNodesWithText("Migraine", substring = true).fetchSemanticsNodes().isEmpty())
   }
 }

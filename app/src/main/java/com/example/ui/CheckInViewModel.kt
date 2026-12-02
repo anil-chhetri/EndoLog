@@ -40,6 +40,7 @@ import com.endolog.core.domain.usecase.ApplySameAsYesterdayUseCase
 import com.endolog.core.domain.usecase.DeactivateCustomQuestionUseCase
 import com.endolog.core.domain.usecase.DeleteVoiceNoteUseCase
 import com.endolog.core.domain.usecase.DismissRedFlagPromptUseCase
+import com.endolog.core.domain.usecase.GetCheckInByDateUseCase
 import com.endolog.core.domain.usecase.ObserveActiveCustomQuestionsUseCase
 import com.endolog.core.domain.usecase.ObserveAllCheckInsUseCase
 import com.endolog.core.domain.usecase.ObserveAppPreferencesUseCase
@@ -183,6 +184,7 @@ private data class AudioRuntimeBundle(
 @HiltViewModel
 class CheckInViewModel @Inject constructor(
   observeCheckInByDateUseCase: ObserveCheckInByDateUseCase,
+  private val getCheckInByDateUseCase: GetCheckInByDateUseCase,
   observeAllCheckInsUseCase: ObserveAllCheckInsUseCase,
   observeMostRecentCheckInUseCase: ObserveMostRecentCheckInUseCase,
   observeVisibilityStateUseCase: ObserveVisibilityStateUseCase,
@@ -677,34 +679,36 @@ class CheckInViewModel @Inject constructor(
     val isToday = targetDate == todayDate
     val symptoms = localState.value.redFlagSymptoms
     viewModelScope.launch {
-      when (val result = applySameAsYesterdayUseCase(targetDate, symptoms)) {
-        SameAsYesterdayOutcome.NoYesterdayEntry -> {
-          if (selectedDateState.value == targetDate) {
-            localState.update {
-              it.copy(
-                feedbackBannerMessage =
-                  if (isToday) {
-                    "No entry recorded for yesterday to copy."
-                  } else {
-                    "No entry recorded for the previous day to copy."
-                  },
-              )
+      checkInMutationMutex.withLock {
+        when (val result = applySameAsYesterdayUseCase(targetDate, symptoms)) {
+          SameAsYesterdayOutcome.NoYesterdayEntry -> {
+            if (selectedDateState.value == targetDate) {
+              localState.update {
+                it.copy(
+                  feedbackBannerMessage =
+                    if (isToday) {
+                      "No entry recorded for yesterday to copy."
+                    } else {
+                      "No entry recorded for the previous day to copy."
+                    },
+                )
+              }
             }
           }
-        }
-        is SameAsYesterdayOutcome.Applied -> {
-          lastPersistedCheckIns[targetDate] = result.outcome.savedCheckIn
-          if (selectedDateState.value == targetDate) {
-            val feedback =
-              if (isToday) {
-                "Copied non-empty fields from yesterday into today's entry."
-              } else {
-                "Copied non-empty fields from ${targetDate.minusDays(1).format(SHORT_DATE_FORMATTER)} into ${targetDate.format(SHORT_DATE_FORMATTER)}."
-              }
-            handleSaveOutcome(
-              outcome = result.outcome,
-              feedbackMessage = feedback,
-            )
+          is SameAsYesterdayOutcome.Applied -> {
+            lastPersistedCheckIns[targetDate] = result.outcome.savedCheckIn
+            if (selectedDateState.value == targetDate) {
+              val feedback =
+                if (isToday) {
+                  "Copied non-empty fields from yesterday into today's entry."
+                } else {
+                  "Copied non-empty fields from ${targetDate.minusDays(1).format(SHORT_DATE_FORMATTER)} into ${targetDate.format(SHORT_DATE_FORMATTER)}."
+                }
+              handleSaveOutcome(
+                outcome = result.outcome,
+                feedbackMessage = feedback,
+              )
+            }
           }
         }
       }
@@ -715,14 +719,16 @@ class CheckInViewModel @Inject constructor(
     val targetDate = selectedDateState.value
     val symptoms = localState.value.redFlagSymptoms
     viewModelScope.launch {
-      val outcome =
-        startFlareBadDayCheckInUseCase(
-          targetDate = targetDate,
-          redFlagSymptoms = symptoms,
-        )
-      lastPersistedCheckIns[targetDate] = outcome.savedCheckIn
-      if (selectedDateState.value == targetDate) {
-        handleSaveOutcome(outcome = outcome, feedbackMessage = null)
+      checkInMutationMutex.withLock {
+        val outcome =
+          startFlareBadDayCheckInUseCase(
+            targetDate = targetDate,
+            redFlagSymptoms = symptoms,
+          )
+        lastPersistedCheckIns[targetDate] = outcome.savedCheckIn
+        if (selectedDateState.value == targetDate) {
+          handleSaveOutcome(outcome = outcome, feedbackMessage = null)
+        }
       }
     }
   }
@@ -741,7 +747,12 @@ class CheckInViewModel @Inject constructor(
         dismissedRedFlagCases = it.dismissedRedFlagCases + currentCases,
       )
     }
-    viewModelScope.launch { dismissRedFlagPromptUseCase(targetDate) }
+    viewModelScope.launch {
+      checkInMutationMutex.withLock {
+        dismissRedFlagPromptUseCase(targetDate)
+        getCheckInByDateUseCase(targetDate)?.let { lastPersistedCheckIns[targetDate] = it }
+      }
+    }
   }
 
   fun acceptFlareSuggestion() {
@@ -1156,8 +1167,9 @@ class CheckInViewModel @Inject constructor(
   private suspend fun ensureCheckInPersisted(targetDate: LocalDate): CheckIn =
     checkInMutationMutex.withLock {
       val existing =
-        uiState.value.selectedCheckIn?.takeIf { it.date == targetDate }
+        getCheckInByDateUseCase(targetDate)?.also { lastPersistedCheckIns[targetDate] = it }
           ?: lastPersistedCheckIns[targetDate]
+          ?: uiState.value.selectedCheckIn?.takeIf { it.date == targetDate }
       if (existing != null) {
         existing
       } else {
@@ -1182,8 +1194,8 @@ class CheckInViewModel @Inject constructor(
     val targetDate = selectedDateState.value
     val currentDraftFreeText = localState.value.draftFreeText
     val snapshotBase =
-      uiState.value.selectedCheckIn?.takeIf { it.date == targetDate }
-        ?: lastPersistedCheckIns[targetDate]
+      lastPersistedCheckIns[targetDate]
+        ?: uiState.value.selectedCheckIn?.takeIf { it.date == targetDate }
         ?: newEmptyDraft(targetDate)
     val snapshotUpdated =
       transform(snapshotBase).let { base ->
@@ -1211,8 +1223,9 @@ class CheckInViewModel @Inject constructor(
   ) {
     checkInMutationMutex.withLock {
       val base =
-        uiState.value.selectedCheckIn?.takeIf { it.date == targetDate }
+        getCheckInByDateUseCase(targetDate)?.also { lastPersistedCheckIns[targetDate] = it }
           ?: lastPersistedCheckIns[targetDate]
+          ?: uiState.value.selectedCheckIn?.takeIf { it.date == targetDate }
           ?: newEmptyDraft(targetDate)
       val draftText =
         draftFreeTextOverride

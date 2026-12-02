@@ -11,6 +11,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.HelpOutline
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.MedicalServices
+import androidx.compose.material.icons.outlined.Shield
+import androidx.compose.material.icons.outlined.Storage
+import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -30,7 +37,9 @@ import com.example.R
 import com.example.ui.components.EndoLogCard
 import com.example.ui.components.EndoLogChip
 import com.example.ui.components.EndoLogFlareToggleRow
+import com.example.ui.components.EndoLogIconBadge
 import com.example.ui.components.EndoLogSecondaryButton
+import com.example.ui.components.EndoLogSectionHeader
 import com.example.ui.theme.LocalEndoLogSpacing
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -45,6 +54,7 @@ fun SettingsScreen(
   onToggleFlareMode: (Boolean) -> Unit,
   onToggleBiometricLock: (Boolean) -> Unit,
   onUpdateFertilityStatus: (FertilityStatus) -> Unit,
+  onOpenHelp: () -> Unit,
   onOpenOnboarding: () -> Unit,
   onOpenDataBackup: () -> Unit,
   onOpenDbDiagnostics: () -> Unit,
@@ -61,6 +71,25 @@ fun SettingsScreen(
       contentPadding = PaddingValues(horizontal = spacing.screenHorizontal, vertical = 16.dp),
       verticalArrangement = Arrangement.spacedBy(spacing.itemGap),
     ) {
+      item(key = "settings_help_guide") {
+        EndoLogCard(isHero = true) {
+          EndoLogSectionHeader(
+            title = stringResource(R.string.settings_help_title),
+            icon = Icons.AutoMirrored.Outlined.HelpOutline,
+          )
+          Text(
+            text = stringResource(R.string.settings_help_body),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+          )
+          EndoLogSecondaryButton(
+            text = stringResource(R.string.settings_help_button),
+            onClick = onOpenHelp,
+            tag = "settings_help_button",
+          )
+        }
+      }
+
       item(key = "settings_appearance_label") {
         Text(
           text = stringResource(R.string.settings_appearance_title),
@@ -82,8 +111,9 @@ fun SettingsScreen(
           Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
           ) {
+            EndoLogIconBadge(icon = Icons.Outlined.Lock)
             androidx.compose.foundation.layout.Column(
               modifier = Modifier.weight(1f),
               verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -120,9 +150,9 @@ fun SettingsScreen(
 
       item(key = "settings_profile_state") {
         EndoLogCard {
-          Text(
-            text = stringResource(R.string.settings_profile_title),
-            style = MaterialTheme.typography.titleMedium,
+          EndoLogSectionHeader(
+            title = stringResource(R.string.settings_profile_title),
+            icon = Icons.Outlined.Tune,
           )
           Text(
             text =
@@ -170,9 +200,9 @@ fun SettingsScreen(
 
       item(key = "settings_data_controls") {
         EndoLogCard {
-          Text(
-            text = stringResource(R.string.settings_data_controls_title),
-            style = MaterialTheme.typography.titleMedium,
+          EndoLogSectionHeader(
+            title = stringResource(R.string.settings_data_controls_title),
+            icon = Icons.Outlined.Storage,
           )
           Text(
             text = stringResource(R.string.settings_data_controls_body),
@@ -196,9 +226,9 @@ fun SettingsScreen(
 
       item(key = "settings_privacy") {
         EndoLogCard {
-          Text(
-            text = stringResource(R.string.settings_privacy_title),
-            style = MaterialTheme.typography.titleMedium,
+          EndoLogSectionHeader(
+            title = stringResource(R.string.settings_privacy_title),
+            icon = Icons.Outlined.Shield,
           )
           Text(
             text = stringResource(R.string.settings_privacy_body),
@@ -210,9 +240,9 @@ fun SettingsScreen(
 
       item(key = "settings_emergency") {
         EndoLogCard {
-          Text(
-            text = stringResource(R.string.settings_emergency_title),
-            style = MaterialTheme.typography.titleMedium,
+          EndoLogSectionHeader(
+            title = stringResource(R.string.settings_emergency_title),
+            icon = Icons.Outlined.MedicalServices,
           )
           Text(
             text =

@@ -116,6 +116,8 @@
     <string name="checkin_calendar_title">Check-In Calendar</string>
     <string name="checkin_calendar_helper">Tap any date up to today to view, add, or edit check-in details.</string>
     <string name="checkin_calendar_today_action">Today</string>
+    <string name="checkin_calendar_hide">Hide</string>
+    <string name="checkin_calendar_show">Show</string>
     <string name="checkin_calendar_prev_month_cd">Previous month</string>
     <string name="checkin_calendar_next_month_cd">Next month</string>
     <string name="checkin_calendar_legend_saved">Saved</string>
@@ -154,6 +156,11 @@
     <string name="checkin_safety_section_title">Urgent symptom check (optional)</string>
     <string name="checkin_safety_section_helper">Only tap if experiencing any of these right now. Your check-in always saves first.</string>
     <string name="checkin_action_back_home">Back to Home</string>
+    <string name="checkin_filter_all">All</string>
+    <string name="checkin_filter_quick">Quick Log</string>
+    <string name="checkin_filter_details">More Details</string>
+    <string name="checkin_filter_voice_notes">Notes &amp; Voice</string>
+    <string name="checkin_progress_format">Quick Log %1$d/4 · Optional details %2$d/6</string>
 
     <!-- Tier 2 Capture & Custom Tracking (M3 T12–T14) -->
     <string name="tier2_section_heading">Notes, Voice &amp; Custom Tracking (optional)</string>
@@ -265,6 +272,13 @@
     <string name="insights_side_effects_title">Side-Effect Burden</string>
     <string name="insights_side_effects_helper">Ranked by frequency and persistence since each treatment started.</string>
     <string name="insights_side_effects_empty">No treatment side effects logged yet.</string>
+    <string name="insights_filter_all">All</string>
+    <string name="insights_filter_baseline_flares">Baseline &amp; Flares</string>
+    <string name="insights_filter_treatments">Treatments</string>
+    <string name="insights_filter_watch_triggers">Watch &amp; Triggers</string>
+    <string name="insights_metric_logged_days">Logged days</string>
+    <string name="insights_metric_baseline">Baseline</string>
+    <string name="insights_metric_flares">Flares</string>
 
     <!-- Export Prep & Redaction (M6 T26-T28) -->
     <string name="export_title">Export Prep</string>
@@ -305,6 +319,10 @@
     <string name="export_share_chooser_title">Share Clinician PDF</string>
     <string name="export_share_unavailable">No PDF viewer or share app is available on this device.</string>
     <string name="export_action_done">Close Export Prep</string>
+    <string name="export_filter_all">All</string>
+    <string name="export_filter_configure">1. Configure</string>
+    <string name="export_filter_preview">2. Preview</string>
+    <string name="export_filter_pdfs">3. PDFs</string>
 
     <!-- Settings -->
     <string name="settings_title">Settings</string>
@@ -323,4 +341,18 @@
     <string name="settings_emergency_title">Regional Emergency Guidance Config</string>
     <string name="settings_emergency_format">Default locale: %1$s (%2$s / %3$s) — configurable; formal clinical/legal sign-off tracked in ISSUE-001.</string>
     <string name="settings_version_label">App version: %1$s (Build 6 · RC)</string>
+
+    <!-- Help & App Guide -->
+    <string name="settings_help_title">Help &amp; App Guide</string>
+    <string name="settings_help_body">Learn how EndoLog works and what every check-in question means, including Quick Log, optional details, safety checks, and Insights.</string>
+    <string name="settings_help_button">Open App &amp; Question Guide</string>
+    <string name="help_screen_title">Help &amp; App Guide</string>
+    <string name="help_hero_title">How EndoLog Works</string>
+    <string name="help_hero_body">EndoLog is an encrypted, offline-first symptom and care log designed for low cognitive load on high-pain days. Everything saves automatically on your device — no streaks, no guilt, and no cloud sync.</string>
+    <string name="help_filter_all">All</string>
+    <string name="help_filter_about">About App</string>
+    <string name="help_filter_questions">Questions</string>
+    <string name="help_filter_insights_export">Insights &amp; Export</string>
+    <string name="help_questions_section_title">Check-In Questions Explained</string>
+    <string name="help_questions_section_subtitle">Tap any section below to see what each question measures and when it appears.</string>
 </resources>

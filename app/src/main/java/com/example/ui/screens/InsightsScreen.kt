@@ -23,6 +23,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -49,6 +53,10 @@ import com.endolog.core.domain.signal.TriggerCoOccurrenceSignal
 import com.example.R
 import com.example.ui.InsightsUiState
 import com.example.ui.components.EndoLogCard
+import com.example.ui.components.EndoLogFilterBar
+import com.example.ui.components.EndoLogFilterOption
+import com.example.ui.components.EndoLogIconBadge
+import com.example.ui.components.EndoLogPainBar
 import com.example.ui.components.EndoLogStatusPill
 import com.example.ui.theme.EndoLogTheme
 import com.example.ui.theme.LocalEndoLogColors
@@ -56,6 +64,14 @@ import com.example.ui.theme.LocalEndoLogSpacing
 import com.example.ui.theme.TabularNumberStyle
 import java.time.LocalDate
 import java.time.LocalDateTime
+import kotlin.math.roundToInt
+
+private enum class InsightsFocusFilter {
+  ALL,
+  BASELINE_FLARES,
+  TREATMENTS,
+  WATCH_TRIGGERS,
+}
 
 @Composable
 fun InsightsScreen(
@@ -63,6 +79,7 @@ fun InsightsScreen(
   modifier: Modifier = Modifier,
 ) {
   val spacing = LocalEndoLogSpacing.current
+  var focusFilter by rememberSaveable { mutableStateOf(InsightsFocusFilter.ALL) }
 
   AdaptiveScreenContainer(modifier = modifier) {
     when (uiState) {
@@ -86,6 +103,13 @@ fun InsightsScreen(
 
       is InsightsUiState.Loaded -> {
         val snapshot = uiState.snapshot
+        val showBaselineAndFlares =
+          focusFilter == InsightsFocusFilter.ALL || focusFilter == InsightsFocusFilter.BASELINE_FLARES
+        val showTreatments =
+          focusFilter == InsightsFocusFilter.ALL || focusFilter == InsightsFocusFilter.TREATMENTS
+        val showWatchAndTriggers =
+          focusFilter == InsightsFocusFilter.ALL || focusFilter == InsightsFocusFilter.WATCH_TRIGGERS
+
         LazyColumn(
           modifier = Modifier.testTag("insights_lazy_column"),
           contentPadding = PaddingValues(horizontal = spacing.screenHorizontal, vertical = 16.dp),
@@ -107,31 +131,138 @@ fun InsightsScreen(
             }
           }
 
-          item(key = "insights_baseline") {
-            BaselineSignalCard(baseline = snapshot.baseline)
+          item(key = "insights_snapshot_strip") {
+            InsightsSnapshotStrip(snapshot = snapshot)
           }
 
-          item(key = "insights_flares") {
-            FlaresSignalCard(flares = snapshot.flares)
+          item(key = "insights_filter_bar") {
+            EndoLogFilterBar(
+              options =
+                listOf(
+                  EndoLogFilterOption(
+                    value = InsightsFocusFilter.ALL,
+                    label = stringResource(R.string.insights_filter_all),
+                    tag = "insights_filter_all",
+                  ),
+                  EndoLogFilterOption(
+                    value = InsightsFocusFilter.BASELINE_FLARES,
+                    label = stringResource(R.string.insights_filter_baseline_flares),
+                    tag = "insights_filter_baseline_flares",
+                  ),
+                  EndoLogFilterOption(
+                    value = InsightsFocusFilter.TREATMENTS,
+                    label = stringResource(R.string.insights_filter_treatments),
+                    tag = "insights_filter_treatments",
+                  ),
+                  EndoLogFilterOption(
+                    value = InsightsFocusFilter.WATCH_TRIGGERS,
+                    label = stringResource(R.string.insights_filter_watch_triggers),
+                    tag = "insights_filter_watch_triggers",
+                  ),
+                ),
+              selectedValue = focusFilter,
+              onSelect = { focusFilter = it },
+            )
           }
 
-          item(key = "insights_treatments") {
-            TreatmentComparisonsCard(comparisons = snapshot.treatmentComparisons)
+          if (showBaselineAndFlares) {
+            item(key = "insights_baseline") {
+              BaselineSignalCard(baseline = snapshot.baseline)
+            }
+
+            item(key = "insights_flares") {
+              FlaresSignalCard(flares = snapshot.flares)
+            }
           }
 
-          item(key = "insights_recurrence") {
-            RecurrenceWatchCard(recurrenceWatch = snapshot.recurrenceWatch)
+          if (showTreatments) {
+            item(key = "insights_treatments") {
+              TreatmentComparisonsCard(comparisons = snapshot.treatmentComparisons)
+            }
           }
 
-          item(key = "insights_triggers") {
-            TriggerCoOccurrenceCard(triggers = snapshot.triggerCoOccurrences)
-          }
+          if (showWatchAndTriggers) {
+            item(key = "insights_recurrence") {
+              RecurrenceWatchCard(recurrenceWatch = snapshot.recurrenceWatch)
+            }
 
-          item(key = "insights_side_effects") {
-            SideEffectBurdenCard(sideEffects = snapshot.sideEffectBurdens)
+            item(key = "insights_triggers") {
+              TriggerCoOccurrenceCard(triggers = snapshot.triggerCoOccurrences)
+            }
+
+            item(key = "insights_side_effects") {
+              SideEffectBurdenCard(sideEffects = snapshot.sideEffectBurdens)
+            }
           }
         }
       }
+    }
+  }
+}
+
+@Composable
+private fun InsightsSnapshotStrip(snapshot: InsightsSnapshot) {
+  val extendedColors = LocalEndoLogColors.current
+  val baselineText =
+    when (val b = snapshot.baseline) {
+      is BaselineSignal.Available -> "${BaselineAndFlareAnalyzer.formatOneDecimal(b.averagePain)}/10"
+      is BaselineSignal.NotEnoughGoodDays -> "${b.goodDaysCount}/${b.requiredGoodDays}"
+    }
+  Row(
+    modifier = Modifier.fillMaxWidth().testTag("insights_snapshot_strip"),
+    horizontalArrangement = Arrangement.spacedBy(8.dp),
+  ) {
+    InsightsMetricTile(
+      label = stringResource(R.string.insights_metric_logged_days),
+      value = snapshot.totalLoggedDays.toString(),
+      borderColor = extendedColors.cardBorder,
+      modifier = Modifier.weight(1f),
+    )
+    InsightsMetricTile(
+      label = stringResource(R.string.insights_metric_baseline),
+      value = baselineText,
+      borderColor = extendedColors.cardBorder,
+      modifier = Modifier.weight(1f),
+    )
+    InsightsMetricTile(
+      label = stringResource(R.string.insights_metric_flares),
+      value = snapshot.flares.size.toString(),
+      borderColor = extendedColors.cardBorder,
+      modifier = Modifier.weight(1f),
+    )
+  }
+}
+
+@Composable
+private fun InsightsMetricTile(
+  label: String,
+  value: String,
+  borderColor: androidx.compose.ui.graphics.Color,
+  modifier: Modifier = Modifier,
+) {
+  Surface(
+    modifier = modifier.semantics(mergeDescendants = true) {},
+    shape = MaterialTheme.shapes.small,
+    color = MaterialTheme.colorScheme.surface,
+    border = BorderStroke(1.dp, borderColor),
+  ) {
+    Column(
+      modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+      verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+      Text(
+        text = value,
+        style = TabularNumberStyle.copy(
+          fontSize = MaterialTheme.typography.titleMedium.fontSize,
+          fontWeight = FontWeight.SemiBold,
+        ),
+        color = MaterialTheme.colorScheme.primary,
+      )
+      Text(
+        text = label,
+        style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+      )
     }
   }
 }
@@ -149,15 +280,10 @@ private fun InsightsSectionHeader(
   ) {
     Row(
       modifier = Modifier.weight(1f),
-      horizontalArrangement = Arrangement.spacedBy(10.dp),
+      horizontalArrangement = Arrangement.spacedBy(12.dp),
       verticalAlignment = Alignment.CenterVertically,
     ) {
-      Icon(
-        imageVector = icon,
-        contentDescription = null,
-        tint = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.size(22.dp),
-      )
+      EndoLogIconBadge(icon = icon)
       Text(
         text = title,
         style = MaterialTheme.typography.titleMedium,
@@ -209,6 +335,7 @@ private fun BaselineSignalCard(baseline: BaselineSignal) {
           color = MaterialTheme.colorScheme.primary,
           modifier = Modifier.testTag("insights_baseline_value"),
         )
+        EndoLogPainBar(painScore = baseline.averagePain.roundToInt())
         Text(
           text =
             stringResource(

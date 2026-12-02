@@ -37,7 +37,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import java.time.LocalDate
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -66,6 +70,7 @@ import com.example.navigation.CheckInRoute
 import com.example.navigation.DataBackupRoute
 import com.example.navigation.DbDiagnosticsRoute
 import com.example.navigation.ExportRoute
+import com.example.navigation.HelpRoute
 import com.example.navigation.HomeRoute
 import com.example.navigation.InsightsRoute
 import com.example.navigation.OnboardingRoute
@@ -78,6 +83,7 @@ import com.example.ui.screens.CheckInScreen
 import com.example.ui.screens.DataBackupScreen
 import com.example.ui.screens.DbDiagnosticsScreen
 import com.example.ui.screens.ExportPrepScreen
+import com.example.ui.screens.HelpScreen
 import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.InsightsScreen
 import com.example.ui.screens.LockScreen
@@ -209,6 +215,7 @@ fun EndoLogApp(
         currentDestination?.hasRoute<InsightsRoute>() == true -> stringResource(R.string.insights_title)
         currentDestination?.hasRoute<ExportRoute>() == true -> stringResource(R.string.export_title)
         currentDestination?.hasRoute<SettingsRoute>() == true -> stringResource(R.string.settings_title)
+        currentDestination?.hasRoute<HelpRoute>() == true -> stringResource(R.string.help_screen_title)
         currentDestination?.hasRoute<DataBackupRoute>() == true -> stringResource(R.string.backup_screen_title)
         currentDestination?.hasRoute<DbDiagnosticsRoute>() == true -> stringResource(R.string.db_diag_title)
         else -> stringResource(R.string.home_title)
@@ -319,8 +326,15 @@ fun EndoLogApp(
         }
 
         Box(modifier = Modifier.weight(1f).fillMaxSize()) {
+          var pendingCheckInTargetDateToken by rememberSaveable { mutableStateOf<String?>(null) }
+
           EndoLogNavHost(
             navController = navController,
+            pendingCheckInTargetDateToken = pendingCheckInTargetDateToken,
+            onConsumePendingCheckInTargetDate = {
+              pendingCheckInTargetDateToken = null
+            },
+            onRequestCheckInTargetDateToken = { token -> pendingCheckInTargetDateToken = token },
             isFlareModeEnabled = isFlareMode,
             shouldSuggestFlareMode = loadedState?.shouldSuggestFlareMode ?: false,
             isBiometricLockEnabled = loadedState?.isBiometricLockEnabled ?: false,
@@ -336,6 +350,7 @@ fun EndoLogApp(
             onDismissFlareSuggestion = viewModel::onDismissFlareSuggestion,
             onLogBadDayFromHome = {
               viewModel.onStartFlareBadDay {
+                pendingCheckInTargetDateToken = "TODAY"
                 navigateToTopLevel(navController, CheckInRoute)
               }
             },
@@ -422,6 +437,9 @@ private fun navigateToTopLevel(
 @Composable
 private fun EndoLogNavHost(
   navController: NavHostController,
+  pendingCheckInTargetDateToken: String?,
+  onConsumePendingCheckInTargetDate: () -> Unit,
+  onRequestCheckInTargetDateToken: (String) -> Unit,
   isFlareModeEnabled: Boolean,
   shouldSuggestFlareMode: Boolean,
   isBiometricLockEnabled: Boolean,
@@ -481,7 +499,10 @@ private fun EndoLogNavHost(
         topQuestionValidationError = topQuestionValidationError,
         onToggleFlareMode = onToggleFlareMode,
         onDismissFlareSuggestion = onDismissFlareSuggestion,
-        onOpenCheckIn = { navigateToTopLevel(navController, CheckInRoute) },
+        onOpenCheckIn = {
+          onRequestCheckInTargetDateToken("TODAY")
+          navigateToTopLevel(navController, CheckInRoute)
+        },
         onLogBadDay = onLogBadDayFromHome,
         onOpenExportPrep = { navController.navigate(ExportRoute) },
         onOpenDataBackup = { navController.navigate(DataBackupRoute) },
@@ -494,6 +515,17 @@ private fun EndoLogNavHost(
     composable<CheckInRoute> {
       val checkInViewModel: CheckInViewModel = hiltViewModel()
       val checkInState by checkInViewModel.uiState.collectAsStateWithLifecycle()
+      LaunchedEffect(pendingCheckInTargetDateToken) {
+        val token = pendingCheckInTargetDateToken ?: return@LaunchedEffect
+        if (token == "TODAY") {
+          checkInViewModel.selectToday()
+        } else {
+          runCatching { LocalDate.parse(token) }.getOrNull()?.let { targetDate ->
+            checkInViewModel.selectDate(targetDate)
+          }
+        }
+        onConsumePendingCheckInTargetDate()
+      }
       CheckInScreen(
         uiState = checkInState,
         onSelectOverallPain = checkInViewModel::selectOverallPain,
@@ -559,22 +591,31 @@ private fun EndoLogNavHost(
         onSelectTimelineFilter = timelineViewModel::selectTimelineFilter,
         onClearDialogError = timelineViewModel::clearDialogError,
         onOpenExportPrep = { navController.navigate(ExportRoute) },
+        onEditCheckInDate = { date ->
+          onRequestCheckInTargetDateToken(date.toString())
+          navigateToTopLevel(navController, CheckInRoute)
+        },
         onSaveTreatment = timelineViewModel::saveTreatment,
+        onSetTreatmentDoseLogDate = timelineViewModel::setTreatmentDoseLogDate,
+        onPreviousTreatmentDoseDate = timelineViewModel::previousTreatmentDoseDate,
+        onResetTreatmentDoseDateToToday = timelineViewModel::resetTreatmentDoseDateToToday,
         onLogTreatmentDose = timelineViewModel::logTreatmentDose,
-        onLogSideEffect = { id, type, sev, note, onSuccess ->
+        onLogSideEffect = { id, type, sev, date, note, onSuccess ->
           timelineViewModel.logSideEffect(
             treatmentId = id,
             sideEffectType = type,
             severity = sev,
+            date = date,
             note = note,
             onSuccess = onSuccess,
           )
         },
         onDeleteSideEffect = timelineViewModel::deleteSideEffect,
-        onLogMedicationDose = { drug, doseText, timing, relief, reminder, delayMins, granted, onSuccess ->
-          timelineViewModel.logMedicationDose(
+        onLogMedicationDose = { drug, doseText, takenDate, timing, relief, reminder, delayMins, granted, onSuccess ->
+          timelineViewModel.logMedicationDoseForDate(
             drugName = drug,
             doseText = doseText,
+            takenDate = takenDate,
             timing = timing,
             reliefScore = relief,
             scheduleReminder = reminder,
@@ -594,9 +635,12 @@ private fun EndoLogNavHost(
         onDeleteCareTeamMember = timelineViewModel::deleteCareTeamMember,
         onSavePhysioLog = timelineViewModel::savePhysioLog,
         onDeletePhysioLog = timelineViewModel::deletePhysioLog,
-        onToggleComorbidityFlare = { condition, flaring ->
-          timelineViewModel.toggleComorbidityFlare(condition, flaring)
+        onToggleComorbidityFlare = { condition, flaring, date ->
+          timelineViewModel.toggleComorbidityFlare(condition, flaring, date)
         },
+        onSetComorbidityDate = timelineViewModel::setComorbidityDate,
+        onPreviousComorbidityDate = timelineViewModel::previousComorbidityDate,
+        onResetComorbidityDateToToday = timelineViewModel::resetComorbidityDateToToday,
         onUpdateFertilityStatus = timelineViewModel::updateFertilityStatus,
         onSaveLifeEvent = timelineViewModel::saveLifeEvent,
         onDeleteLifeEvent = timelineViewModel::deleteLifeEvent,
@@ -644,9 +688,16 @@ private fun EndoLogNavHost(
         onToggleFlareMode = onToggleFlareMode,
         onToggleBiometricLock = onToggleBiometricLock,
         onUpdateFertilityStatus = onUpdateFertilityStatus,
+        onOpenHelp = { navController.navigate(HelpRoute) },
         onOpenOnboarding = { navController.navigate(OnboardingRoute) },
         onOpenDataBackup = { navController.navigate(DataBackupRoute) },
         onOpenDbDiagnostics = { navController.navigate(DbDiagnosticsRoute) },
+      )
+    }
+
+    composable<HelpRoute> {
+      HelpScreen(
+        onBackToSettings = { navController.popBackStack() },
       )
     }
 

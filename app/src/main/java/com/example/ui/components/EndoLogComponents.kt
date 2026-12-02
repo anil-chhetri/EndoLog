@@ -1,13 +1,17 @@
 package com.example.ui.components
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,11 +22,14 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.CheckCircle
@@ -44,11 +51,16 @@ import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
@@ -67,28 +79,220 @@ import com.example.ui.theme.TabularNumberStyle
 fun EndoLogCard(
   modifier: Modifier = Modifier,
   highlighted: Boolean = false,
+  isHero: Boolean = false,
   content: @Composable ColumnScope.() -> Unit,
 ) {
   val extendedColors = LocalEndoLogColors.current
   val spacing = LocalEndoLogSpacing.current
   val containerColor =
-    if (highlighted) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface
+    when {
+      isHero -> MaterialTheme.colorScheme.surface
+      highlighted -> MaterialTheme.colorScheme.secondaryContainer
+      else -> MaterialTheme.colorScheme.surface
+    }
   val borderColor =
-    if (highlighted) MaterialTheme.colorScheme.secondary else extendedColors.cardBorder
+    when {
+      isHero -> extendedColors.heroBorder
+      highlighted -> MaterialTheme.colorScheme.secondary.copy(alpha = 0.65f)
+      else -> extendedColors.cardBorder
+    }
+  val elevation = if (extendedColors.isFlareMode) 0.dp else if (isHero) 2.dp else 1.dp
 
   Surface(
     modifier = modifier.fillMaxWidth(),
     shape = MaterialTheme.shapes.medium,
     color = containerColor,
-    tonalElevation = 0.dp,
+    tonalElevation = elevation,
     shadowElevation = 0.dp,
     border = BorderStroke(1.dp, borderColor),
   ) {
+    val contentModifier =
+      if (isHero) {
+        Modifier
+          .fillMaxWidth()
+          .background(
+            Brush.verticalGradient(
+              colors =
+                listOf(
+                  extendedColors.heroContainer,
+                  containerColor,
+                ),
+            ),
+          )
+          .padding(spacing.cardPadding)
+      } else {
+        Modifier.fillMaxWidth().padding(spacing.cardPadding)
+      }
     Column(
-      modifier = Modifier.padding(spacing.cardPadding),
+      modifier = contentModifier,
       verticalArrangement = Arrangement.spacedBy(spacing.labelControlGap),
       content = content,
     )
+  }
+}
+
+@Composable
+fun EndoLogIconBadge(
+  icon: ImageVector,
+  modifier: Modifier = Modifier,
+  contentDescription: String? = null,
+  containerColor: Color = LocalEndoLogColors.current.iconBadgeContainer,
+  iconTint: Color = MaterialTheme.colorScheme.primary,
+) {
+  Box(
+    modifier =
+      modifier
+        .size(38.dp)
+        .clip(RoundedCornerShape(11.dp))
+        .background(containerColor),
+    contentAlignment = Alignment.Center,
+  ) {
+    Icon(
+      imageVector = icon,
+      contentDescription = contentDescription,
+      tint = iconTint,
+      modifier = Modifier.size(20.dp),
+    )
+  }
+}
+
+@Composable
+fun EndoLogSectionHeader(
+  title: String,
+  modifier: Modifier = Modifier,
+  subtitle: String? = null,
+  icon: ImageVector? = null,
+  badgeText: String? = null,
+) {
+  Row(
+    modifier = modifier.fillMaxWidth(),
+    horizontalArrangement = Arrangement.spacedBy(12.dp),
+    verticalAlignment = Alignment.CenterVertically,
+  ) {
+    if (icon != null) {
+      EndoLogIconBadge(icon = icon)
+    }
+    Column(
+      modifier = Modifier.weight(1f),
+      verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+      Text(
+        text = title,
+        style = MaterialTheme.typography.titleMedium,
+        color = MaterialTheme.colorScheme.onBackground,
+      )
+      if (!subtitle.isNullOrBlank()) {
+        Text(
+          text = subtitle,
+          style = MaterialTheme.typography.bodySmall,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+      }
+    }
+    if (!badgeText.isNullOrBlank()) {
+      EndoLogStatusPill(text = badgeText)
+    }
+  }
+}
+
+@Composable
+fun EndoLogPainBar(
+  painScore: Int,
+  modifier: Modifier = Modifier,
+) {
+  val extendedColors = LocalEndoLogColors.current
+  val clamped = painScore.coerceIn(0, 10)
+  val fraction = clamped / 10f
+  val fillColor =
+    when {
+      clamped >= 7 -> MaterialTheme.colorScheme.error
+      clamped >= 4 -> extendedColors.caution
+      else -> MaterialTheme.colorScheme.primary
+    }
+
+  Box(
+    modifier =
+      modifier
+        .fillMaxWidth()
+        .height(8.dp)
+        .clip(EndoLogChipShape)
+        .background(MaterialTheme.colorScheme.surfaceVariant),
+  ) {
+    if (fraction > 0f) {
+      Box(
+        modifier =
+          Modifier
+            .fillMaxWidth(fraction)
+            .fillMaxHeight()
+            .clip(EndoLogChipShape)
+            .background(fillColor),
+      )
+    }
+  }
+}
+
+data class EndoLogFilterOption<T>(
+  val value: T,
+  val label: String,
+  val tag: String,
+)
+
+@Composable
+fun <T> EndoLogFilterBar(
+  options: List<EndoLogFilterOption<T>>,
+  selectedValue: T,
+  onSelect: (T) -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  Row(
+    modifier =
+      modifier
+        .fillMaxWidth()
+        .horizontalScroll(rememberScrollState()),
+    horizontalArrangement = Arrangement.spacedBy(8.dp),
+    verticalAlignment = Alignment.CenterVertically,
+  ) {
+    options.forEach { option ->
+      val isSelected = option.value == selectedValue
+      Surface(
+        onClick = { onSelect(option.value) },
+        shape = EndoLogChipShape,
+        color =
+          if (isSelected) MaterialTheme.colorScheme.primary
+          else MaterialTheme.colorScheme.surface,
+        contentColor =
+          if (isSelected) MaterialTheme.colorScheme.onPrimary
+          else MaterialTheme.colorScheme.onSurfaceVariant,
+        border =
+          BorderStroke(
+            width = 1.dp,
+            color =
+              if (isSelected) MaterialTheme.colorScheme.primary
+              else MaterialTheme.colorScheme.outline,
+          ),
+        modifier =
+          Modifier
+            .defaultMinSize(minHeight = 48.dp)
+            .minimumInteractiveComponentSize()
+            .semantics {
+              role = Role.Tab
+              selected = isSelected
+            }
+            .testTag(option.tag),
+      ) {
+        Box(
+          modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+          contentAlignment = Alignment.Center,
+        ) {
+          Text(
+            text = option.label,
+            maxLines = 1,
+            softWrap = false,
+            style = MaterialTheme.typography.labelLarge,
+          )
+        }
+      }
+    }
   }
 }
 
@@ -136,7 +340,7 @@ fun EndoLogSecondaryButton(
     onClick = onClick,
     enabled = enabled,
     shape = EndoLogButtonShape,
-    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp),
+    contentPadding = PaddingValues(horizontal = 18.dp, vertical = 14.dp),
     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
     colors =
       ButtonDefaults.outlinedButtonColors(
@@ -238,7 +442,7 @@ fun EndoLogStatusPill(
     modifier = modifier.semantics(mergeDescendants = true) {},
     shape = EndoLogChipShape,
     color = containerColor,
-    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.7f)),
   ) {
     Row(
       modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
@@ -277,7 +481,7 @@ fun EndoLogScaleSelector(
 
   Column(
     modifier = modifier.fillMaxWidth(),
-    verticalArrangement = Arrangement.spacedBy(8.dp),
+    verticalArrangement = Arrangement.spacedBy(10.dp),
   ) {
     Row(
       modifier = Modifier.fillMaxWidth(),
@@ -291,13 +495,22 @@ fun EndoLogScaleSelector(
         modifier = Modifier.weight(1f),
       )
       if (selectedValue != null) {
-        Text(
-          text = "$selectedValue / 10",
-          style = TabularNumberStyle,
-          color = MaterialTheme.colorScheme.primary,
-          modifier = Modifier.testTag("${tagPrefix}_value"),
-        )
+        Surface(
+          shape = EndoLogChipShape,
+          color = MaterialTheme.colorScheme.primaryContainer,
+        ) {
+          Text(
+            text = "$selectedValue / 10",
+            style = TabularNumberStyle.copy(fontSize = 15.sp),
+            color = MaterialTheme.colorScheme.onPrimaryContainer,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp).testTag("${tagPrefix}_value"),
+          )
+        }
       }
+    }
+
+    if (selectedValue != null) {
+      EndoLogPainBar(painScore = selectedValue)
     }
 
     FlowRow(
@@ -366,6 +579,7 @@ fun EndoLogExpandableCard(
   onToggleExpand: () -> Unit,
   headerTag: String,
   modifier: Modifier = Modifier,
+  icon: ImageVector? = null,
   content: @Composable ColumnScope.() -> Unit,
 ) {
   val reduceMotion = LocalReducedMotion.current
@@ -381,9 +595,13 @@ fun EndoLogExpandableCard(
     modifier = modifier.fillMaxWidth(),
     shape = MaterialTheme.shapes.medium,
     color = MaterialTheme.colorScheme.surface,
-    tonalElevation = 0.dp,
+    tonalElevation = if (extendedColors.isFlareMode) 0.dp else 1.dp,
     shadowElevation = 0.dp,
-    border = BorderStroke(1.dp, extendedColors.cardBorder),
+    border =
+      BorderStroke(
+        width = 1.dp,
+        color = if (expanded) MaterialTheme.colorScheme.primary.copy(alpha = 0.45f) else extendedColors.cardBorder,
+      ),
   ) {
     Column(modifier = Modifier.fillMaxWidth()) {
       Row(
@@ -395,10 +613,13 @@ fun EndoLogExpandableCard(
             .clickable(onClick = onToggleExpand)
             .semantics { contentDescription = expandActionDesc }
             .testTag(headerTag)
-            .padding(horizontal = spacing.cardPadding, vertical = 12.dp),
+            .padding(horizontal = spacing.cardPadding, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
       ) {
+        if (icon != null) {
+          EndoLogIconBadge(icon = icon)
+        }
         Column(
           modifier = Modifier.weight(1f),
           verticalArrangement = Arrangement.spacedBy(2.dp),
@@ -436,7 +657,10 @@ fun EndoLogExpandableCard(
       } else {
         AnimatedVisibility(
           visible = expanded,
-          enter = expandVertically(tween(200)) + fadeIn(tween(150)),
+          enter =
+            expandVertically(
+              animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+            ) + fadeIn(tween(150)),
           exit = shrinkVertically(tween(180)) + fadeOut(tween(120)),
         ) {
           Column(modifier = Modifier.fillMaxWidth()) {
@@ -538,11 +762,9 @@ fun EndoLogFlareToggleRow(
       verticalAlignment = Alignment.CenterVertically,
       horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-      Icon(
-        imageVector = Icons.Outlined.DarkMode,
+      EndoLogIconBadge(
+        icon = Icons.Outlined.DarkMode,
         contentDescription = stringResource(R.string.cd_flare_mode_icon),
-        tint = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.size(24.dp),
       )
       Column(
         modifier = Modifier.weight(1f),
@@ -573,6 +795,9 @@ fun EndoLogFlareToggleRow(
     }
   }
 }
+
+private val Number.sp
+  get() = androidx.compose.ui.unit.TextUnit(this.toFloat(), androidx.compose.ui.unit.TextUnitType.Sp)
 
 @Preview(showBackground = true, name = "Components - Light")
 @Composable

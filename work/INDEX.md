@@ -34,7 +34,7 @@
 | T27 | `work/T27-onepage-summary-pdf.md` | M6 | T26 | Done | Android Eng | 2026-12-01 |
 | T28 | `work/T28-timeline-pdf-share.md` | M6 | T27 | Done | Android Eng | 2026-12-01 |
 | T29 | `work/T29-release-gates-rc.md` | M6 | T26–T28 | Done | Android Eng | 2026-12-01 |
-| T30 | `work/T30-90day-validation.md` | M7 | T29 | Not started | — | — |
+| T30 | `work/T30-90day-validation.md` | M7 | T29 | In progress | Android Eng | — |
 
 ## How to use this index
 1. Before starting: find your row, check Depends On, read those logs.

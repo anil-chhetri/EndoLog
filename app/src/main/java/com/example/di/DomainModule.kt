@@ -33,6 +33,7 @@ import com.endolog.core.domain.usecase.DismissRedFlagPromptUseCase
 import com.endolog.core.domain.usecase.EvaluateAppLockUseCase
 import com.endolog.core.domain.usecase.ExportFullGdprDataUseCase
 import com.endolog.core.domain.usecase.GenerateClinicianPdfUseCase
+import com.endolog.core.domain.usecase.GetCheckInByDateUseCase
 import com.endolog.core.domain.usecase.LogMedicationDoseUseCase
 import com.endolog.core.domain.usecase.LogMedicationReliefUseCase
 import com.endolog.core.domain.usecase.LogSideEffectUseCase
@@ -195,6 +196,11 @@ object DomainModule {
   fun provideObserveCheckInByDateUseCase(
     repository: ClinicalDataRepository,
   ): ObserveCheckInByDateUseCase = ObserveCheckInByDateUseCase(repository)
+
+  @Provides
+  fun provideGetCheckInByDateUseCase(
+    repository: ClinicalDataRepository,
+  ): GetCheckInByDateUseCase = GetCheckInByDateUseCase(repository)
 
   @Provides
   fun provideObserveAllCheckInsUseCase(

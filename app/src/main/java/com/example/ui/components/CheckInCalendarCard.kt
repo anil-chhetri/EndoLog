@@ -26,9 +26,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -85,6 +90,7 @@ fun CheckInCalendarCard(
     remember(visibleMonth, loggedDaysByDate) {
       loggedDaysByDate.keys.count { YearMonth.from(it) == visibleMonth }
     }
+  var isExpanded by rememberSaveable { mutableStateOf(true) }
 
   EndoLogCard(modifier = modifier.testTag("checkin_calendar_card")) {
     Row(
@@ -95,164 +101,174 @@ fun CheckInCalendarCard(
       Row(
         modifier = Modifier.weight(1f),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
       ) {
-        Icon(
-          imageVector = Icons.Outlined.CalendarMonth,
-          contentDescription = null,
-          tint = MaterialTheme.colorScheme.primary,
-          modifier = Modifier.size(20.dp),
-        )
-        Text(
-          text = stringResource(R.string.checkin_calendar_title),
-          style = MaterialTheme.typography.titleMedium,
-          color = MaterialTheme.colorScheme.onSurface,
-        )
+        EndoLogIconBadge(icon = Icons.Outlined.CalendarMonth)
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+          Text(
+            text = stringResource(R.string.checkin_calendar_title),
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+          )
+          Text(
+            text = stringResource(R.string.checkin_calendar_month_summary, loggedCountInMonth),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.testTag("checkin_calendar_month_summary"),
+          )
+        }
       }
 
-      if (showTodayShortcut) {
-        OutlinedButton(
-          onClick = onSelectToday,
-          shape = EndoLogButtonShape,
-          contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-          border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+      Row(
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+      ) {
+        if (showTodayShortcut) {
+          OutlinedButton(
+            onClick = onSelectToday,
+            shape = EndoLogButtonShape,
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+            modifier =
+              Modifier
+                .defaultMinSize(minHeight = 48.dp)
+                .minimumInteractiveComponentSize()
+                .testTag("checkin_calendar_today_button"),
+          ) {
+            Text(
+              text = stringResource(R.string.checkin_calendar_today_action),
+              style = MaterialTheme.typography.labelMedium,
+            )
+          }
+        }
+        TextButton(
+          onClick = { isExpanded = !isExpanded },
           modifier =
             Modifier
               .defaultMinSize(minHeight = 48.dp)
               .minimumInteractiveComponentSize()
-              .testTag("checkin_calendar_today_button"),
+              .testTag("checkin_calendar_toggle_button"),
         ) {
           Text(
-            text = stringResource(R.string.checkin_calendar_today_action),
+            text = stringResource(if (isExpanded) R.string.checkin_calendar_hide else R.string.checkin_calendar_show),
             style = MaterialTheme.typography.labelMedium,
           )
         }
       }
     }
 
-    Text(
-      text = stringResource(R.string.checkin_calendar_helper),
-      style = MaterialTheme.typography.bodySmall,
-      color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-
-    Row(
-      modifier = Modifier.fillMaxWidth(),
-      horizontalArrangement = Arrangement.SpaceBetween,
-      verticalAlignment = Alignment.CenterVertically,
-    ) {
-      IconButton(
-        onClick = onPreviousMonth,
-        modifier =
-          Modifier
-            .minimumInteractiveComponentSize()
-            .testTag("checkin_calendar_prev_month"),
-      ) {
-        Icon(
-          imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowLeft,
-          contentDescription = stringResource(R.string.checkin_calendar_prev_month_cd),
-        )
-      }
-
+    if (isExpanded) {
       Text(
-        text = visibleMonth.format(MONTH_YEAR_FORMATTER),
-        style = MaterialTheme.typography.titleMedium,
-        color = MaterialTheme.colorScheme.onSurface,
-        textAlign = TextAlign.Center,
-        modifier = Modifier.testTag("checkin_calendar_month_label"),
+        text = stringResource(R.string.checkin_calendar_helper),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
       )
 
-      IconButton(
-        onClick = onNextMonth,
-        enabled = canGoNextMonth,
-        modifier =
-          Modifier
-            .minimumInteractiveComponentSize()
-            .testTag("checkin_calendar_next_month"),
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
       ) {
-        Icon(
-          imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
-          contentDescription = stringResource(R.string.checkin_calendar_next_month_cd),
-        )
-      }
-    }
-
-    Row(
-      modifier = Modifier.fillMaxWidth(),
-      horizontalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-      DayOfWeek.entries.forEach { dayOfWeek ->
-        Text(
-          text = dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault()),
-          style = MaterialTheme.typography.labelSmall,
-          color = MaterialTheme.colorScheme.onSurfaceVariant,
-          textAlign = TextAlign.Center,
-          modifier = Modifier.weight(1f),
-        )
-      }
-    }
-
-    Column(
-      modifier = Modifier.fillMaxWidth(),
-      verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-      calendarWeeks.forEach { week ->
-        Row(
-          modifier = Modifier.fillMaxWidth(),
-          horizontalArrangement = Arrangement.spacedBy(4.dp),
+        IconButton(
+          onClick = onPreviousMonth,
+          modifier =
+            Modifier
+              .minimumInteractiveComponentSize()
+              .testTag("checkin_calendar_prev_month"),
         ) {
-          week.forEach { date ->
-            if (date == null) {
-              Spacer(modifier = Modifier.weight(1f).height(48.dp))
-            } else {
-              val dayStatus = loggedDaysByDate[date]
-              val isFuture = date.isAfter(todayDate)
-              val isToday = date == todayDate
-              val isSelected = date == selectedDate
-              CalendarDayCell(
-                date = date,
-                status = dayStatus,
-                isToday = isToday,
-                isSelected = isSelected,
-                isFuture = isFuture,
-                onClick = { onSelectDate(date) },
-                modifier = Modifier.weight(1f),
-              )
+          Icon(
+            imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowLeft,
+            contentDescription = stringResource(R.string.checkin_calendar_prev_month_cd),
+          )
+        }
+
+        Text(
+          text = visibleMonth.format(MONTH_YEAR_FORMATTER),
+          style = MaterialTheme.typography.titleMedium,
+          color = MaterialTheme.colorScheme.onSurface,
+          textAlign = TextAlign.Center,
+          modifier = Modifier.testTag("checkin_calendar_month_label"),
+        )
+
+        IconButton(
+          onClick = onNextMonth,
+          enabled = canGoNextMonth,
+          modifier =
+            Modifier
+              .minimumInteractiveComponentSize()
+              .testTag("checkin_calendar_next_month"),
+        ) {
+          Icon(
+            imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+            contentDescription = stringResource(R.string.checkin_calendar_next_month_cd),
+          )
+        }
+      }
+
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+      ) {
+        DayOfWeek.entries.forEach { dayOfWeek ->
+          Text(
+            text = dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault()),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.weight(1f),
+          )
+        }
+      }
+
+      Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+      ) {
+        calendarWeeks.forEach { week ->
+          Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+          ) {
+            week.forEach { date ->
+              if (date == null) {
+                Spacer(modifier = Modifier.weight(1f).height(48.dp))
+              } else {
+                val dayStatus = loggedDaysByDate[date]
+                val isFuture = date.isAfter(todayDate)
+                val isToday = date == todayDate
+                val isSelected = date == selectedDate
+                CalendarDayCell(
+                  date = date,
+                  status = dayStatus,
+                  isToday = isToday,
+                  isSelected = isSelected,
+                  isFuture = isFuture,
+                  onClick = { onSelectDate(date) },
+                  modifier = Modifier.weight(1f),
+                )
+              }
             }
           }
         }
       }
-    }
 
-    Row(
-      modifier = Modifier.fillMaxWidth(),
-      horizontalArrangement = Arrangement.SpaceBetween,
-      verticalAlignment = Alignment.CenterVertically,
-    ) {
-      Text(
-        text = stringResource(R.string.checkin_calendar_month_summary, loggedCountInMonth),
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.testTag("checkin_calendar_month_summary"),
-      )
-    }
-
-    FlowRow(
-      horizontalArrangement = Arrangement.spacedBy(12.dp),
-      verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-      CalendarLegendItem(
-        dotColor = MaterialTheme.colorScheme.primary,
-        label = stringResource(R.string.checkin_calendar_legend_saved),
-      )
-      CalendarLegendItem(
-        dotColor = MaterialTheme.colorScheme.secondary,
-        label = stringResource(R.string.checkin_calendar_legend_partial),
-      )
-      CalendarLegendItem(
-        dotColor = MaterialTheme.colorScheme.error,
-        label = stringResource(R.string.checkin_calendar_legend_flare),
-      )
+      FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+      ) {
+        CalendarLegendItem(
+          dotColor = MaterialTheme.colorScheme.primary,
+          label = stringResource(R.string.checkin_calendar_legend_saved),
+        )
+        CalendarLegendItem(
+          dotColor = MaterialTheme.colorScheme.secondary,
+          label = stringResource(R.string.checkin_calendar_legend_partial),
+        )
+        CalendarLegendItem(
+          dotColor = MaterialTheme.colorScheme.error,
+          label = stringResource(R.string.checkin_calendar_legend_flare),
+        )
+      }
     }
   }
 }

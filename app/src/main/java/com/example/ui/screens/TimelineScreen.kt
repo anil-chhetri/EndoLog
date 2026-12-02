@@ -12,13 +12,16 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -79,6 +82,7 @@ fun TimelineScreen(
   onSelectTimelineFilter: (TimelineItemType?) -> Unit,
   onClearDialogError: () -> Unit,
   onOpenExportPrep: () -> Unit,
+  onEditCheckInDate: (LocalDate) -> Unit = {},
   // T16
   onSaveTreatment: (
     existingId: String?,
@@ -93,13 +97,17 @@ fun TimelineScreen(
     isActive: Boolean,
     onSuccess: () -> Unit,
   ) -> Unit,
-  onLogTreatmentDose: (String, DoseEventStatus) -> Unit,
-  onLogSideEffect: (String, SideEffectType, Int, String?, () -> Unit) -> Unit,
+  onSetTreatmentDoseLogDate: (LocalDate) -> Unit = {},
+  onPreviousTreatmentDoseDate: () -> Unit = {},
+  onResetTreatmentDoseDateToToday: () -> Unit = {},
+  onLogTreatmentDose: (String, DoseEventStatus, LocalDate) -> Unit,
+  onLogSideEffect: (String, SideEffectType, Int, LocalDate, String?, () -> Unit) -> Unit,
   onDeleteSideEffect: (String) -> Unit,
   // T17
   onLogMedicationDose: (
     drugName: String,
     doseText: String,
+    takenDate: LocalDate,
     timing: MedicationTiming,
     reliefScore: Int?,
     scheduleReminder: Boolean,
@@ -158,7 +166,10 @@ fun TimelineScreen(
     onSuccess: () -> Unit,
   ) -> Unit,
   onDeletePhysioLog: (String) -> Unit,
-  onToggleComorbidityFlare: (ComorbidityType, Boolean) -> Unit,
+  onToggleComorbidityFlare: (ComorbidityType, Boolean, LocalDate) -> Unit,
+  onSetComorbidityDate: (LocalDate) -> Unit = {},
+  onPreviousComorbidityDate: () -> Unit = {},
+  onResetComorbidityDateToToday: () -> Unit = {},
   onUpdateFertilityStatus: (FertilityStatus) -> Unit,
   // T20
   onSaveLifeEvent: (LocalDate, String, LifeEventType, String?, () -> Unit) -> Unit,
@@ -224,9 +235,10 @@ fun TimelineScreen(
   if (sideEffectTreatment != null) {
     SideEffectDialog(
       treatmentName = sideEffectTreatment.name,
+      todayDate = uiState.todayDate,
       validationError = uiState.dialogValidationError,
-      onSave = { type, severity, note ->
-        onLogSideEffect(sideEffectTreatment.id, type, severity, note) {
+      onSave = { type, severity, date, note ->
+        onLogSideEffect(sideEffectTreatment.id, type, severity, date, note) {
           sideEffectTargetTreatmentId = null
         }
       },
@@ -239,11 +251,13 @@ fun TimelineScreen(
 
   if (showRescueMedDialog) {
     RescueMedicationDialog(
+      todayDate = uiState.todayDate,
       validationError = uiState.dialogValidationError,
-      onSave = { drug, doseText, timing, reliefScore, scheduleReminder, delayMinutes, granted ->
+      onSave = { drug, doseText, takenDate, timing, reliefScore, scheduleReminder, delayMinutes, granted ->
         onLogMedicationDose(
           drug,
           doseText,
+          takenDate,
           timing,
           reliefScore,
           scheduleReminder,
@@ -537,6 +551,7 @@ fun TimelineScreen(
                 entry = entry,
                 index = index,
                 onDeleteLifeEvent = onDeleteLifeEvent,
+                onEditCheckInDate = onEditCheckInDate,
               )
             }
           }
@@ -553,6 +568,91 @@ fun TimelineScreen(
               },
               tag = "treatment_add_button",
             )
+          }
+          if (uiState.treatments.isNotEmpty()) {
+            item(key = "treatments_dose_date_bar") {
+              val isDoseToday = uiState.treatmentDoseLogDate == uiState.todayDate
+              var doseDateInput by rememberSaveable(uiState.treatmentDoseLogDate.toString()) {
+                mutableStateOf(uiState.treatmentDoseLogDate.toString())
+              }
+              var doseDateError by rememberSaveable(uiState.treatmentDoseLogDate.toString()) {
+                mutableStateOf<String?>(null)
+              }
+              EndoLogCard(modifier = Modifier.testTag("treatment_dose_date_card")) {
+                Row(
+                  modifier = Modifier.fillMaxWidth(),
+                  horizontalArrangement = Arrangement.SpaceBetween,
+                  verticalAlignment = Alignment.CenterVertically,
+                ) {
+                  Text(
+                    text =
+                      if (isDoseToday) {
+                        "Dose log date: Today (${uiState.treatmentDoseLogDate})"
+                      } else {
+                        "Dose log date: ${uiState.treatmentDoseLogDate}"
+                      },
+                    style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier.weight(1f).testTag("treatment_dose_date_label"),
+                  )
+                  if (!isDoseToday) {
+                    TextButton(
+                      onClick = onResetTreatmentDoseDateToToday,
+                      modifier =
+                        Modifier
+                          .defaultMinSize(minHeight = 48.dp)
+                          .minimumInteractiveComponentSize()
+                          .testTag("treatment_dose_today_button"),
+                    ) {
+                      Text("Today")
+                    }
+                  }
+                }
+                Row(
+                  modifier = Modifier.fillMaxWidth(),
+                  horizontalArrangement = Arrangement.spacedBy(8.dp),
+                  verticalAlignment = Alignment.CenterVertically,
+                ) {
+                  OutlinedTextField(
+                    value = doseDateInput,
+                    onValueChange = { raw ->
+                      doseDateInput = raw
+                      val parsed = runCatching { LocalDate.parse(raw.trim()) }.getOrNull()
+                      when {
+                        parsed == null -> doseDateError = "Use YYYY-MM-DD"
+                        parsed.isAfter(uiState.todayDate) -> doseDateError = "Cannot be future date"
+                        else -> {
+                          doseDateError = null
+                          onSetTreatmentDoseLogDate(parsed)
+                        }
+                      }
+                    },
+                    label = { Text(stringResource(R.string.label_date_yyyy_mm_dd)) },
+                    singleLine = true,
+                    isError = doseDateError != null,
+                    modifier = Modifier.weight(1f).testTag("treatment_dose_date_input"),
+                  )
+                  OutlinedButton(
+                    onClick = onPreviousTreatmentDoseDate,
+                    shape = EndoLogButtonShape,
+                    modifier =
+                      Modifier
+                        .defaultMinSize(minHeight = 48.dp)
+                        .minimumInteractiveComponentSize()
+                        .testTag("treatment_dose_prev_day_button"),
+                  ) {
+                    Text("-1d")
+                  }
+                }
+                doseDateError?.let { error ->
+                  Text(
+                    text = error,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.testTag("treatment_dose_date_error"),
+                  )
+                }
+              }
+            }
           }
           if (uiState.treatments.isEmpty()) {
             item(key = "treatments_empty") {
@@ -573,7 +673,9 @@ fun TimelineScreen(
               TreatmentCard(
                 item = item,
                 index = index,
-                onLogDose = { status -> onLogTreatmentDose(item.treatment.id, status) },
+                onLogDose = { status ->
+                  onLogTreatmentDose(item.treatment.id, status, uiState.treatmentDoseLogDate)
+                },
                 onEditClick = { treatment ->
                   onClearDialogError()
                   editingTreatmentId = treatment.id
@@ -727,8 +829,15 @@ fun TimelineScreen(
 
           item(key = "care_comorbidities_section") {
             CareComorbiditiesCard(
+              selectedDate = uiState.selectedComorbidityDate,
+              todayDate = uiState.todayDate,
               todayComorbidities = uiState.todayComorbidities,
-              onToggleFlare = onToggleComorbidityFlare,
+              onToggleFlare = { condition, flaring ->
+                onToggleComorbidityFlare(condition, flaring, uiState.selectedComorbidityDate)
+              },
+              onPreviousDay = onPreviousComorbidityDate,
+              onResetToday = onResetComorbidityDateToToday,
+              onSelectDate = onSetComorbidityDate,
             )
           }
 

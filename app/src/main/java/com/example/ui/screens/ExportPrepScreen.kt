@@ -16,6 +16,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.DateRange
+import androidx.compose.material.icons.outlined.PictureAsPdf
+import androidx.compose.material.icons.outlined.Preview
+import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -52,8 +57,11 @@ import com.example.ui.ExportUiState
 import com.example.ui.GeneratedPdfArtifact
 import com.example.ui.components.EndoLogCard
 import com.example.ui.components.EndoLogChip
+import com.example.ui.components.EndoLogFilterBar
+import com.example.ui.components.EndoLogFilterOption
 import com.example.ui.components.EndoLogPrimaryButton
 import com.example.ui.components.EndoLogSecondaryButton
+import com.example.ui.components.EndoLogSectionHeader
 import com.example.ui.components.EndoLogStatusPill
 import com.example.ui.components.TopQuestionEditorDialog
 import com.example.ui.components.TopQuestionSummaryCard
@@ -61,6 +69,13 @@ import com.example.ui.theme.EndoLogTheme
 import com.example.ui.theme.LocalEndoLogSpacing
 import java.time.LocalDate
 import java.time.LocalDateTime
+
+private enum class ExportFocusFilter {
+  ALL,
+  CONFIGURE,
+  PREVIEW,
+  PDFS,
+}
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -88,6 +103,10 @@ fun ExportPrepScreen(
   val context = LocalContext.current
   var showTopQuestionDialog by rememberSaveable { mutableStateOf(false) }
   var pendingSafSourceUri by remember { mutableStateOf<String?>(null) }
+  var focusFilter by rememberSaveable { mutableStateOf(ExportFocusFilter.ALL) }
+  val showConfigure = focusFilter == ExportFocusFilter.ALL || focusFilter == ExportFocusFilter.CONFIGURE
+  val showPreview = focusFilter == ExportFocusFilter.ALL || focusFilter == ExportFocusFilter.PREVIEW
+  val showPdfs = focusFilter == ExportFocusFilter.ALL || focusFilter == ExportFocusFilter.PDFS
 
   val createDocumentLauncher =
     rememberLauncherForActivityResult(
@@ -144,31 +163,64 @@ fun ExportPrepScreen(
         }
       }
 
-      item(key = "export_privacy_notice") {
-        EndoLogCard(highlighted = true) {
-          Text(
-            text = stringResource(R.string.export_privacy_warning_title),
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSecondaryContainer,
-          )
-          Text(
-            text = stringResource(R.string.export_privacy_warning_body),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSecondaryContainer,
-          )
+      item(key = "export_filter_bar") {
+        EndoLogFilterBar(
+          options =
+            listOf(
+              EndoLogFilterOption(
+                value = ExportFocusFilter.ALL,
+                label = stringResource(R.string.export_filter_all),
+                tag = "export_filter_all",
+              ),
+              EndoLogFilterOption(
+                value = ExportFocusFilter.CONFIGURE,
+                label = stringResource(R.string.export_filter_configure),
+                tag = "export_filter_configure",
+              ),
+              EndoLogFilterOption(
+                value = ExportFocusFilter.PREVIEW,
+                label = stringResource(R.string.export_filter_preview),
+                tag = "export_filter_preview",
+              ),
+              EndoLogFilterOption(
+                value = ExportFocusFilter.PDFS,
+                label = stringResource(R.string.export_filter_pdfs),
+                tag = "export_filter_pdfs",
+              ),
+            ),
+          selectedValue = focusFilter,
+          onSelect = { focusFilter = it },
+        )
+      }
+
+      if (showPdfs) {
+        item(key = "export_privacy_notice") {
+          EndoLogCard(highlighted = true) {
+            EndoLogSectionHeader(
+              title = stringResource(R.string.export_privacy_warning_title),
+              icon = Icons.Outlined.Shield,
+            )
+            Text(
+              text = stringResource(R.string.export_privacy_warning_body),
+              style = MaterialTheme.typography.bodyMedium,
+              color = MaterialTheme.colorScheme.onSecondaryContainer,
+            )
+          }
         }
       }
 
-      item(key = "export_top_question") {
-        TopQuestionSummaryCard(
-          activeTopQuestion = activeTopQuestion,
-          onEditClick = {
-            onClearTopQuestionError()
-            showTopQuestionDialog = true
-          },
-          buttonTag = "export_top_question_edit_button",
-          questionTag = "export_top_question_text",
-        )
+      if (showConfigure) {
+        item(key = "export_top_question") {
+          TopQuestionSummaryCard(
+            activeTopQuestion = activeTopQuestion,
+            onEditClick = {
+              onClearTopQuestionError()
+              showTopQuestionDialog = true
+            },
+            buttonTag = "export_top_question_edit_button",
+            questionTag = "export_top_question_text",
+          )
+        }
       }
 
       when (uiState) {
@@ -202,11 +254,12 @@ fun ExportPrepScreen(
         }
 
         is ExportUiState.Loaded -> {
+          if (showConfigure) {
           item(key = "export_date_range") {
             EndoLogCard {
-              Text(
-                text = stringResource(R.string.export_range_title),
-                style = MaterialTheme.typography.titleMedium,
+              EndoLogSectionHeader(
+                title = stringResource(R.string.export_range_title),
+                icon = Icons.Outlined.DateRange,
               )
               Text(
                 text =
@@ -237,9 +290,9 @@ fun ExportPrepScreen(
 
           item(key = "export_toggles") {
             EndoLogCard {
-              Text(
-                text = stringResource(R.string.export_toggles_title),
-                style = MaterialTheme.typography.titleMedium,
+              EndoLogSectionHeader(
+                title = stringResource(R.string.export_toggles_title),
+                icon = Icons.Outlined.Shield,
               )
               Text(
                 text = stringResource(R.string.export_toggles_helper),
@@ -287,9 +340,12 @@ fun ExportPrepScreen(
               )
             }
           }
+          }
 
+          if (showPreview) {
           item(key = "export_preview") {
             ExportSnapshotPreviewCard(snapshot = uiState.snapshot)
+          }
           }
 
           if (!uiState.statusMessage.isNullOrBlank()) {
@@ -318,11 +374,12 @@ fun ExportPrepScreen(
             }
           }
 
+          if (showPdfs) {
           item(key = "export_outputs") {
             EndoLogCard {
-              Text(
-                text = stringResource(R.string.export_outputs_title),
-                style = MaterialTheme.typography.titleMedium,
+              EndoLogSectionHeader(
+                title = stringResource(R.string.export_outputs_title),
+                icon = Icons.Outlined.PictureAsPdf,
               )
               Text(
                 text = stringResource(R.string.export_outputs_body),
@@ -407,6 +464,7 @@ fun ExportPrepScreen(
               }
             }
           }
+          }
         }
       }
 
@@ -466,9 +524,9 @@ private fun RedactionToggleRow(
 private fun ExportSnapshotPreviewCard(snapshot: ExportSnapshot) {
   val plan = ClinicianExportFormatter.formatVersionASections(snapshot)
   EndoLogCard(modifier = Modifier.testTag("export_preview_card")) {
-    Text(
-      text = stringResource(R.string.export_preview_title),
-      style = MaterialTheme.typography.titleMedium,
+    EndoLogSectionHeader(
+      title = stringResource(R.string.export_preview_title),
+      icon = Icons.Outlined.Preview,
     )
     Text(
       text = stringResource(R.string.export_preview_neutral_filenames, snapshot.summaryFilename, snapshot.timelineFilename),

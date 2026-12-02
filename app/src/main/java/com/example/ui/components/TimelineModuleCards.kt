@@ -9,14 +9,20 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import java.time.LocalDate
 import com.endolog.core.domain.m4.TimelineEntry
 import com.endolog.core.domain.m4.TimelineItemType
 import com.endolog.core.domain.model.CareTeamMember
@@ -47,6 +53,7 @@ fun TimelineEntryCard(
   entry: TimelineEntry,
   index: Int,
   onDeleteLifeEvent: ((String) -> Unit)? = null,
+  onEditCheckInDate: ((LocalDate) -> Unit)? = null,
   modifier: Modifier = Modifier,
 ) {
   EndoLogCard(
@@ -83,6 +90,18 @@ fun TimelineEntryCard(
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
       )
+    }
+    if (entry.type == TimelineItemType.CHECK_IN && onEditCheckInDate != null) {
+      TextButton(
+        onClick = { onEditCheckInDate(entry.date) },
+        modifier =
+          Modifier
+            .defaultMinSize(minHeight = 48.dp)
+            .minimumInteractiveComponentSize()
+            .testTag("timeline_checkin_edit_$index"),
+      ) {
+        Text("Update log")
+      }
     }
     if (entry.isLifeEvent && onDeleteLifeEvent != null) {
       TextButton(
@@ -558,19 +577,105 @@ fun CareFertilityStatusCard(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun CareComorbiditiesCard(
+  selectedDate: LocalDate,
+  todayDate: LocalDate,
   todayComorbidities: Map<ComorbidityType, Comorbidity>,
   onToggleFlare: (ComorbidityType, Boolean) -> Unit,
+  onPreviousDay: () -> Unit,
+  onResetToday: () -> Unit,
+  onSelectDate: (LocalDate) -> Unit,
 ) {
+  val isToday = selectedDate == todayDate
+  var dateInput by rememberSaveable(selectedDate.toString()) {
+    mutableStateOf(selectedDate.toString())
+  }
+  var dateError by rememberSaveable(selectedDate.toString()) {
+    mutableStateOf<String?>(null)
+  }
+
   EndoLogCard(modifier = Modifier.testTag("care_comorbidities_card")) {
+    Row(
+      modifier = Modifier.fillMaxWidth(),
+      horizontalArrangement = Arrangement.SpaceBetween,
+      verticalAlignment = Alignment.CenterVertically,
+    ) {
+      Text(
+        text =
+          if (isToday) {
+            "Daily Comorbidity Flares (Today)"
+          } else {
+            "Comorbidity Flares ($selectedDate)"
+          },
+        style = MaterialTheme.typography.titleMedium,
+        modifier = Modifier.weight(1f).testTag("comorbidity_date_label"),
+      )
+      if (!isToday) {
+        TextButton(
+          onClick = onResetToday,
+          modifier =
+            Modifier
+              .defaultMinSize(minHeight = 48.dp)
+              .minimumInteractiveComponentSize()
+              .testTag("comorbidity_today_button"),
+        ) {
+          Text("Today")
+        }
+      }
+    }
     Text(
-      text = "Daily Comorbidity Flares (Today)",
-      style = MaterialTheme.typography.titleMedium,
-    )
-    Text(
-      text = "Toggle any conditions flaring today. Only active flares appear on your Timeline.",
+      text =
+        if (isToday) {
+          "Toggle any conditions flaring today. Only active flares appear on your Timeline."
+        } else {
+          "Viewing or updating saved comorbidity flares for $selectedDate."
+        },
       style = MaterialTheme.typography.bodySmall,
       color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
+    Row(
+      modifier = Modifier.fillMaxWidth(),
+      horizontalArrangement = Arrangement.spacedBy(8.dp),
+      verticalAlignment = Alignment.CenterVertically,
+    ) {
+      OutlinedTextField(
+        value = dateInput,
+        onValueChange = { raw ->
+          dateInput = raw
+          val parsed = runCatching { LocalDate.parse(raw.trim()) }.getOrNull()
+          when {
+            parsed == null -> dateError = "Use YYYY-MM-DD"
+            parsed.isAfter(todayDate) -> dateError = "Cannot be future date"
+            else -> {
+              dateError = null
+              onSelectDate(parsed)
+            }
+          }
+        },
+        label = { Text("Flare date (YYYY-MM-DD)") },
+        singleLine = true,
+        isError = dateError != null,
+        modifier = Modifier.weight(1f).testTag("comorbidity_date_input"),
+      )
+      OutlinedButton(
+        onClick = onPreviousDay,
+        shape = EndoLogButtonShape,
+        modifier =
+          Modifier
+            .defaultMinSize(minHeight = 48.dp)
+            .minimumInteractiveComponentSize()
+            .testTag("comorbidity_prev_day_button"),
+      ) {
+        Text("-1d")
+      }
+    }
+    dateError?.let { error ->
+      Text(
+        text = error,
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.error,
+        modifier = Modifier.testTag("comorbidity_date_error"),
+      )
+    }
     FlowRow(
       horizontalArrangement = Arrangement.spacedBy(8.dp),
       verticalArrangement = Arrangement.spacedBy(8.dp),

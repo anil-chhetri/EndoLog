@@ -21,7 +21,16 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.BatteryAlert
+import androidx.compose.material.icons.outlined.Bedtime
+import androidx.compose.material.icons.outlined.Healing
+import androidx.compose.material.icons.outlined.MedicalInformation
 import androidx.compose.material.icons.outlined.MoreVert
+import androidx.compose.material.icons.outlined.Psychology
+import androidx.compose.material.icons.outlined.RecordVoiceOver
+import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material.icons.outlined.WarningAmber
+import androidx.compose.material.icons.outlined.WaterDrop
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -62,9 +71,13 @@ import com.example.ui.components.CheckInCalendarCard
 import com.example.ui.components.EndoLogCard
 import com.example.ui.components.EndoLogChip
 import com.example.ui.components.EndoLogExpandableCard
+import com.example.ui.components.EndoLogFilterBar
+import com.example.ui.components.EndoLogFilterOption
 import com.example.ui.components.EndoLogFlareSuggestionBanner
+import com.example.ui.components.EndoLogPainBar
 import com.example.ui.components.EndoLogScaleSelector
 import com.example.ui.components.EndoLogSecondaryButton
+import com.example.ui.components.EndoLogSectionHeader
 import com.example.ui.components.EndoLogStatusPill
 import com.example.ui.components.LifeEventDialog
 import com.example.ui.components.ManageCustomQuestionsDialog
@@ -77,6 +90,13 @@ import com.example.ui.theme.EndoLogTheme
 import com.example.ui.theme.LocalEndoLogSpacing
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
+
+private enum class CheckInFocusFilter {
+  ALL,
+  QUICK_LOG,
+  MORE_DETAILS,
+  VOICE_AND_NOTES,
+}
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -153,6 +173,31 @@ fun CheckInScreen(
   var showTopQuestionDialog by rememberSaveable { mutableStateOf(false) }
   var showOverflowMenu by rememberSaveable { mutableStateOf(false) }
   var showLifeEventDialog by rememberSaveable { mutableStateOf(false) }
+  var focusFilter by rememberSaveable { mutableStateOf(CheckInFocusFilter.ALL) }
+
+  val quickProgressCount =
+    listOf(
+      checkIn?.overallPain != null,
+      checkIn?.painLocations?.isNotEmpty() == true,
+      checkIn?.functionImpact != null,
+      checkIn?.goodDay != null,
+    ).count { it }
+  val detailsProgressCount =
+    listOf(
+      checkIn?.painQuality?.isNotEmpty() == true || checkIn?.painPattern != null,
+      checkIn?.fatigue != null || checkIn?.brainFog != null,
+      checkIn?.bleeding != null,
+      checkIn?.giSymptoms?.isNotEmpty() == true || checkIn?.bladderSymptoms?.isNotEmpty() == true,
+      checkIn?.sleepQuality != null,
+      checkIn?.mood != null || checkIn?.anxiety != null || checkIn?.sexualPain != null,
+    ).count { it }
+  val showCalendarAndQuickActions = focusFilter == CheckInFocusFilter.ALL
+  val showQuickLogSections =
+    focusFilter == CheckInFocusFilter.ALL || focusFilter == CheckInFocusFilter.QUICK_LOG
+  val showMoreDetailsSections =
+    focusFilter == CheckInFocusFilter.ALL || focusFilter == CheckInFocusFilter.MORE_DETAILS
+  val showVoiceAndNotesSections =
+    focusFilter == CheckInFocusFilter.ALL || focusFilter == CheckInFocusFilter.VOICE_AND_NOTES
 
   val micPermissionLauncher =
     rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -249,11 +294,11 @@ fun CheckInScreen(
   AdaptiveScreenContainer(modifier = modifier) {
     LazyColumn(
       modifier = Modifier.testTag("checkin_lazy_column"),
-      contentPadding = PaddingValues(horizontal = spacing.screenHorizontal, vertical = 16.dp),
+      contentPadding = PaddingValues(horizontal = spacing.screenHorizontal, vertical = 12.dp),
       verticalArrangement = Arrangement.spacedBy(spacing.itemGap),
     ) {
       item(key = "checkin_header") {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
           Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -332,18 +377,33 @@ fun CheckInScreen(
             }
           }
 
-          Text(
-            text = dateFormatted,
-            style = MaterialTheme.typography.headlineSmall,
-            color = MaterialTheme.colorScheme.onBackground,
-            modifier = Modifier.testTag("checkin_selected_date_label"),
-          )
+          Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+          ) {
+            Text(
+              text = dateFormatted,
+              style = MaterialTheme.typography.titleLarge,
+              color = MaterialTheme.colorScheme.onBackground,
+              modifier = Modifier.weight(1f).testTag("checkin_selected_date_label"),
+            )
+            Text(
+              text = stringResource(R.string.checkin_progress_format, quickProgressCount, detailsProgressCount),
+              style = MaterialTheme.typography.labelSmall,
+              color = MaterialTheme.colorScheme.primary,
+              modifier = Modifier.testTag("checkin_progress_label"),
+            )
+          }
           Text(
             text = "${uiState.lastLoggedLabel} · ${stringResource(R.string.checkin_autosave_helper)}",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.testTag("checkin_last_logged_label"),
           )
+          checkIn?.overallPain?.let { pain ->
+            EndoLogPainBar(painScore = pain)
+          }
           if (!uiState.lifeEventBannerMessage.isNullOrBlank()) {
             Text(
               text = uiState.lifeEventBannerMessage,
@@ -364,16 +424,33 @@ fun CheckInScreen(
         }
       }
 
-      item(key = "checkin_calendar") {
-        CheckInCalendarCard(
-          todayDate = uiState.todayDate,
-          selectedDate = uiState.selectedDate,
-          visibleMonth = uiState.visibleMonth,
-          loggedDaysByDate = uiState.loggedDaysByDate,
-          onSelectDate = onSelectDate,
-          onSelectToday = onSelectToday,
-          onPreviousMonth = onPreviousMonth,
-          onNextMonth = onNextMonth,
+      item(key = "checkin_focus_filter") {
+        EndoLogFilterBar(
+          options =
+            listOf(
+              EndoLogFilterOption(
+                value = CheckInFocusFilter.ALL,
+                label = stringResource(R.string.checkin_filter_all),
+                tag = "checkin_filter_all",
+              ),
+              EndoLogFilterOption(
+                value = CheckInFocusFilter.QUICK_LOG,
+                label = stringResource(R.string.checkin_filter_quick),
+                tag = "checkin_filter_quick",
+              ),
+              EndoLogFilterOption(
+                value = CheckInFocusFilter.MORE_DETAILS,
+                label = stringResource(R.string.checkin_filter_details),
+                tag = "checkin_filter_details",
+              ),
+              EndoLogFilterOption(
+                value = CheckInFocusFilter.VOICE_AND_NOTES,
+                label = stringResource(R.string.checkin_filter_voice_notes),
+                tag = "checkin_filter_voice_notes",
+              ),
+            ),
+          selectedValue = focusFilter,
+          onSelect = { focusFilter = it },
         )
       }
 
@@ -468,7 +545,23 @@ fun CheckInScreen(
         }
       }
 
+      if (showCalendarAndQuickActions) {
+        item(key = "checkin_calendar") {
+          CheckInCalendarCard(
+            todayDate = uiState.todayDate,
+            selectedDate = uiState.selectedDate,
+            visibleMonth = uiState.visibleMonth,
+            loggedDaysByDate = uiState.loggedDaysByDate,
+            onSelectDate = onSelectDate,
+            onSelectToday = onSelectToday,
+            onPreviousMonth = onPreviousMonth,
+            onNextMonth = onNextMonth,
+          )
+        }
+      }
+
       if (uiState.isCheckInWindowVisible) {
+      if (showQuickLogSections) {
       item(key = "checkin_quick_actions") {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
           Row(
@@ -605,6 +698,7 @@ fun CheckInScreen(
           expanded = Tier1BSection.SAFETY_CHECK in uiState.expandedSections,
           onToggleExpand = { onToggleSection(Tier1BSection.SAFETY_CHECK) },
           headerTag = "tier1b_header_safety_check",
+          icon = Icons.Outlined.WarningAmber,
         ) {
           Text(
             text = stringResource(R.string.checkin_safety_section_helper),
@@ -655,12 +749,15 @@ fun CheckInScreen(
         }
       }
 
+      }
+
+      if (showMoreDetailsSections) {
       // Tier 1B Expandable Detail Cards (State-Aware)
       item(key = "checkin_tier1b_heading") {
-        Text(
-          text = stringResource(R.string.checkin_section_tier1b_title),
-          style = MaterialTheme.typography.titleMedium,
-          color = MaterialTheme.colorScheme.onBackground,
+        EndoLogSectionHeader(
+          title = stringResource(R.string.checkin_section_tier1b_title),
+          icon = Icons.Outlined.Tune,
+          badgeText = "$detailsProgressCount / 6",
         )
       }
 
@@ -676,6 +773,7 @@ fun CheckInScreen(
           expanded = Tier1BSection.PAIN_DETAILS in uiState.expandedSections,
           onToggleExpand = { onToggleSection(Tier1BSection.PAIN_DETAILS) },
           headerTag = "tier1b_header_pain_details",
+          icon = Icons.Outlined.Healing,
         ) {
           Text(
             text = stringResource(R.string.checkin_label_pain_quality),
@@ -732,6 +830,7 @@ fun CheckInScreen(
           expanded = Tier1BSection.FATIGUE_BRAIN_FOG in uiState.expandedSections,
           onToggleExpand = { onToggleSection(Tier1BSection.FATIGUE_BRAIN_FOG) },
           headerTag = "tier1b_header_fatigue",
+          icon = Icons.Outlined.BatteryAlert,
         ) {
           EndoLogScaleSelector(
             title = stringResource(R.string.checkin_label_fatigue),
@@ -783,6 +882,7 @@ fun CheckInScreen(
           expanded = Tier1BSection.BLEEDING in uiState.expandedSections,
           onToggleExpand = { onToggleSection(Tier1BSection.BLEEDING) },
           headerTag = "tier1b_header_bleeding",
+          icon = Icons.Outlined.WaterDrop,
         ) {
           if (visibility != null && !visibility.showBleedingTracking) {
             Text(
@@ -832,6 +932,7 @@ fun CheckInScreen(
           expanded = Tier1BSection.GI_BLADDER in uiState.expandedSections,
           onToggleExpand = { onToggleSection(Tier1BSection.GI_BLADDER) },
           headerTag = "tier1b_header_gi_bladder",
+          icon = Icons.Outlined.MedicalInformation,
         ) {
           Text(
             text = stringResource(R.string.checkin_label_gi_group),
@@ -878,6 +979,7 @@ fun CheckInScreen(
           expanded = Tier1BSection.SLEEP in uiState.expandedSections,
           onToggleExpand = { onToggleSection(Tier1BSection.SLEEP) },
           headerTag = "tier1b_header_sleep",
+          icon = Icons.Outlined.Bedtime,
         ) {
           EndoLogScaleSelector(
             title = stringResource(R.string.checkin_label_sleep),
@@ -904,6 +1006,7 @@ fun CheckInScreen(
           expanded = Tier1BSection.MOOD_SEXUAL_PAIN in uiState.expandedSections,
           onToggleExpand = { onToggleSection(Tier1BSection.MOOD_SEXUAL_PAIN) },
           headerTag = "tier1b_header_mood_optional",
+          icon = Icons.Outlined.Psychology,
         ) {
           Text(
             text = stringResource(R.string.checkin_mood_helper),
@@ -936,12 +1039,13 @@ fun CheckInScreen(
           )
         }
       }
+      }
 
+      if (showVoiceAndNotesSections) {
       item(key = "checkin_tier2_heading") {
-        Text(
-          text = stringResource(R.string.tier2_section_heading),
-          style = MaterialTheme.typography.titleMedium,
-          color = MaterialTheme.colorScheme.onBackground,
+        EndoLogSectionHeader(
+          title = stringResource(R.string.tier2_section_heading),
+          icon = Icons.Outlined.RecordVoiceOver,
         )
       }
 
@@ -1008,6 +1112,7 @@ fun CheckInScreen(
           },
           onSaveAnswer = onSaveCustomAnswer,
         )
+      }
       }
       }
 

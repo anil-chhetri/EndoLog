@@ -37,7 +37,7 @@ See full breakdown in PROJECT_PLAN + milestones. This file is the master index �
 | T27 | One-Page Summary PDF | M6 | T26 | M6-internal |
 | T28 | 90-Day Timeline PDF + Share | M6 | T27 | M6-internal |
 | T29 | Release Gates + RC | M6 | T26-T28 | ✅ Build 6 / RC |
-| T30 | 90-Day Validation | M7 | T29 | ✅ Beta / V1.0 |
+| T30 | 90-Day Validation + ISSUE-003 Back-Date Logging & Updates | M7 | T29 | In progress (Beta / V1.0) |
 
 ## Detailed specs per task
 Full Goal / User-visible outcome / Scope / Plan / Test Cases / Acceptance for every task are in:
@@ -48,6 +48,6 @@ Full Goal / User-visible outcome / Scope / Plan / Test Cases / Acceptance for ev
 - `milestones/M4-longitudinal-modules.md` → T16-T21
 - `milestones/M5-signal-engine.md` → T22-T25
 - `milestones/M6-clinician-export.md` → T26-T29
-- `milestones/M7-90day-validation.md` → T30
+- `milestones/M7-90day-validation.md` → T30 (`issues/ISSUE-003-checkin-calendar-date-logging.md`: calendar multi-day back-date creation/update across Check-In, Timeline jump-to-edit, and M4 longitudinal back-date entry)
 
 Each task also gets its own `work/Txx-*.md` log (see `work/TEMPLATE.md`).

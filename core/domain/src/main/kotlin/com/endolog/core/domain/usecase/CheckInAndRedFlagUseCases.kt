@@ -31,6 +31,13 @@ class ObserveCheckInByDateUseCase(
     clinicalDataRepository.observeCheckInByDate(date)
 }
 
+class GetCheckInByDateUseCase(
+  private val clinicalDataRepository: ClinicalDataRepository,
+) {
+  suspend operator fun invoke(date: LocalDate): CheckIn? =
+    clinicalDataRepository.getCheckInByDate(date)
+}
+
 class ObserveAllCheckInsUseCase(
   private val clinicalDataRepository: ClinicalDataRepository,
 ) {

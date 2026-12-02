@@ -19,15 +19,18 @@ data class EndoLogExtendedColors(
   val cardBorder: Color,
   val caution: Color,
   val isFlareMode: Boolean,
+  val heroContainer: Color,
+  val heroBorder: Color,
+  val iconBadgeContainer: Color,
 )
 
 @Immutable
 data class EndoLogSpacing(
   val screenHorizontal: Dp = 16.dp,
   val sectionGap: Dp = 24.dp,
-  val cardPadding: Dp = 16.dp,
-  val itemGap: Dp = 12.dp,
-  val labelControlGap: Dp = 8.dp,
+  val cardPadding: Dp = 18.dp,
+  val itemGap: Dp = 14.dp,
+  val labelControlGap: Dp = 10.dp,
 )
 
 val LocalEndoLogColors = staticCompositionLocalOf {
@@ -35,6 +38,9 @@ val LocalEndoLogColors = staticCompositionLocalOf {
     cardBorder = WarmPaperBorder,
     caution = MutedAmber,
     isFlareMode = false,
+    heroContainer = DeepMutedTealContainer.copy(alpha = 0.48f),
+    heroBorder = DeepMutedTeal.copy(alpha = 0.25f),
+    iconBadgeContainer = DeepMutedTealContainer,
   )
 }
 
@@ -58,6 +64,8 @@ private val EndoLogLightColorScheme =
     onSurface = InkPrimary,
     surfaceVariant = WarmPaperSurfaceSubtle,
     onSurfaceVariant = InkSecondary,
+    surfaceContainerLow = WarmPaperSurfaceElevated,
+    surfaceContainer = WarmPaperSurfaceSubtle,
     outline = WarmPaperBorder,
     error = MutedUrgentRed,
     onError = WarmPaperBackground,
@@ -79,6 +87,8 @@ private val EndoLogFlareColorScheme =
     onSurface = FlareInkPrimary,
     surfaceVariant = FlareSurfaceSubtle,
     onSurfaceVariant = FlareInkSecondary,
+    surfaceContainerLow = FlareSurfaceElevated,
+    surfaceContainer = FlareSurfaceSubtle,
     outline = FlareBorder,
     error = FlareUrgentRed,
     onError = FlareBackground,
@@ -108,12 +118,18 @@ fun EndoLogTheme(
         cardBorder = FlareBorder,
         caution = FlareAmber,
         isFlareMode = true,
+        heroContainer = FlareTealContainer.copy(alpha = 0.65f),
+        heroBorder = FlareTeal.copy(alpha = 0.35f),
+        iconBadgeContainer = FlareTealContainer,
       )
     } else {
       EndoLogExtendedColors(
         cardBorder = WarmPaperBorder,
         caution = MutedAmber,
         isFlareMode = false,
+        heroContainer = DeepMutedTealContainer.copy(alpha = 0.45f),
+        heroBorder = DeepMutedTeal.copy(alpha = 0.22f),
+        iconBadgeContainer = DeepMutedTealContainer,
       )
     }
 
@@ -125,7 +141,7 @@ fun EndoLogTheme(
         sectionGap = 24.dp,
         cardPadding = 20.dp,
         itemGap = 16.dp,
-        labelControlGap = 8.dp,
+        labelControlGap = 10.dp,
       )
     } else {
       EndoLogSpacing()

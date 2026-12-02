@@ -356,6 +356,7 @@ fun Tier2PromptAndTagsCard(
   onDismissSuggestedTag: (String) -> Unit,
   onRemoveConfirmedTag: (String) -> Unit,
   modifier: Modifier = Modifier,
+  isEditingToday: Boolean = true,
 ) {
   EndoLogCard(modifier = modifier.testTag("tier2_prompt_card")) {
     Row(

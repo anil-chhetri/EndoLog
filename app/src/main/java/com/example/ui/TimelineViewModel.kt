@@ -64,10 +64,12 @@ import java.time.Clock
 import java.time.LocalDate
 import java.time.LocalDateTime
 import javax.inject.Inject
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -86,11 +88,13 @@ data class TimelineUiState(
   val selectedTimelineFilter: TimelineItemType? = null,
   val timelineEntries: List<TimelineEntry> = emptyList(),
   val treatments: List<TreatmentWithAdherence> = emptyList(),
+  val treatmentDoseLogDate: LocalDate = todayDate,
   val medicationDoses: List<MedicationDose> = emptyList(),
   val surgeries: List<Surgery> = emptyList(),
   val scanReviews: List<ScanReview> = emptyList(),
   val careTeamMembers: List<CareTeamMember> = emptyList(),
   val physioLogs: List<PhysioLog> = emptyList(),
+  val selectedComorbidityDate: LocalDate = todayDate,
   val todayComorbidities: Map<ComorbidityType, Comorbidity> = emptyMap(),
   val profile: Profile? = null,
   val visibilityState: VisibilityState? = null,
@@ -123,6 +127,12 @@ private data class TimelineCareBatch(
   val visibilityState: VisibilityState?,
 )
 
+private data class TimelineSelectedDatesBatch(
+  val treatmentDoseLogDate: LocalDate,
+  val selectedComorbidityDate: LocalDate,
+)
+
+@OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class TimelineViewModel @Inject constructor(
   observeTimelineUseCase: ObserveTimelineUseCase,
@@ -163,6 +173,8 @@ class TimelineViewModel @Inject constructor(
   private val todayDate: LocalDate
     get() = LocalDate.now(clock)
 
+  private val treatmentDoseLogDateState = MutableStateFlow(todayDate)
+  private val comorbidityDateState = MutableStateFlow(todayDate)
   private val localState = MutableStateFlow(TimelineLocalUiState())
 
   private val coreBatchFlow =
@@ -182,11 +194,16 @@ class TimelineViewModel @Inject constructor(
       )
     }
 
+  private val selectedComorbiditiesFlow =
+    comorbidityDateState.flatMapLatest { date ->
+      observeComorbiditiesByDateUseCase(date)
+    }
+
   private val careBatchFlow =
     combine(
       observeCareTeamUseCase(),
       observePhysioLogsUseCase(),
-      observeComorbiditiesByDateUseCase(todayDate),
+      selectedComorbiditiesFlow,
       observeProfileUseCase(),
       observeVisibilityStateUseCase(),
     ) { careTeam, physioLogs, comorbidities, profile, visibility ->
@@ -199,8 +216,16 @@ class TimelineViewModel @Inject constructor(
       )
     }
 
+  private val selectedDatesFlow =
+    combine(treatmentDoseLogDateState, comorbidityDateState) { doseDate, comorbidityDate ->
+      TimelineSelectedDatesBatch(
+        treatmentDoseLogDate = doseDate,
+        selectedComorbidityDate = comorbidityDate,
+      )
+    }
+
   val uiState: StateFlow<TimelineUiState> =
-    combine(coreBatchFlow, careBatchFlow, localState) { core, care, local ->
+    combine(coreBatchFlow, careBatchFlow, selectedDatesFlow, localState) { core, care, dates, local ->
       val filteredTimeline =
         if (local.selectedTimelineFilter == null) {
           core.timelineEntries
@@ -213,11 +238,13 @@ class TimelineViewModel @Inject constructor(
         selectedTimelineFilter = local.selectedTimelineFilter,
         timelineEntries = filteredTimeline,
         treatments = core.treatments,
+        treatmentDoseLogDate = dates.treatmentDoseLogDate,
         medicationDoses = core.medicationDoses,
         surgeries = core.surgeries,
         scanReviews = core.scanReviews,
         careTeamMembers = care.careTeamMembers,
         physioLogs = care.physioLogs,
+        selectedComorbidityDate = dates.selectedComorbidityDate,
         todayComorbidities = care.todayComorbidities.associateBy { it.conditionType },
         profile = care.profile,
         visibilityState = care.visibilityState,
@@ -237,6 +264,32 @@ class TimelineViewModel @Inject constructor(
 
   fun selectTimelineFilter(type: TimelineItemType?) {
     localState.update { it.copy(selectedTimelineFilter = type) }
+  }
+
+  fun setTreatmentDoseLogDate(date: LocalDate) {
+    if (date.isAfter(todayDate)) return
+    treatmentDoseLogDateState.value = date
+  }
+
+  fun previousTreatmentDoseDate() {
+    treatmentDoseLogDateState.update { it.minusDays(1) }
+  }
+
+  fun resetTreatmentDoseDateToToday() {
+    treatmentDoseLogDateState.value = todayDate
+  }
+
+  fun setComorbidityDate(date: LocalDate) {
+    if (date.isAfter(todayDate)) return
+    comorbidityDateState.value = date
+  }
+
+  fun previousComorbidityDate() {
+    comorbidityDateState.update { it.minusDays(1) }
+  }
+
+  fun resetComorbidityDateToToday() {
+    comorbidityDateState.value = todayDate
   }
 
   fun clearDialogError() {
@@ -297,15 +350,22 @@ class TimelineViewModel @Inject constructor(
   fun logTreatmentDose(
     treatmentId: String,
     status: DoseEventStatus,
-    date: LocalDate = todayDate,
+    date: LocalDate = treatmentDoseLogDateState.value,
   ) {
     viewModelScope.launch {
-      logTreatmentDoseUseCase(treatmentId = treatmentId, date = date, status = status)
-      val statusLabel =
+      val resolvedDate = if (date.isAfter(todayDate)) todayDate else date
+      logTreatmentDoseUseCase(treatmentId = treatmentId, date = resolvedDate, status = status)
+      val baseLabel =
         when (status) {
-          DoseEventStatus.TAKEN -> "Logged dose taken."
-          DoseEventStatus.MISSED -> "Logged missed dose."
-          DoseEventStatus.CYCLIC_GAP -> "Logged cyclic gap day."
+          DoseEventStatus.TAKEN -> "Logged dose taken"
+          DoseEventStatus.MISSED -> "Logged missed dose"
+          DoseEventStatus.CYCLIC_GAP -> "Logged cyclic gap day"
+        }
+      val statusLabel =
+        if (resolvedDate == todayDate) {
+          "$baseLabel."
+        } else {
+          "$baseLabel for $resolvedDate."
         }
       localState.update { it.copy(feedbackMessage = statusLabel) }
     }
@@ -352,6 +412,40 @@ class TimelineViewModel @Inject constructor(
 
   // ---- T17: Rescue Meds + Delayed Relief Reminder ----
 
+  fun logMedicationDoseForDate(
+    drugName: String,
+    doseText: String,
+    takenDate: LocalDate,
+    timing: MedicationTiming,
+    reliefScore: Int?,
+    scheduleReminder: Boolean,
+    reminderDelayMinutes: Long = ReliefReminderConstants.DEFAULT_DELAY_MINUTES,
+    notificationPermissionGranted: Boolean,
+    onSuccess: () -> Unit,
+  ) {
+    if (takenDate.isAfter(todayDate)) {
+      localState.update { it.copy(dialogValidationError = "Date cannot be in the future.") }
+      return
+    }
+    val resolvedTakenAt =
+      if (takenDate == todayDate) {
+        LocalDateTime.now(clock)
+      } else {
+        takenDate.atTime(12, 0)
+      }
+    logMedicationDose(
+      drugName = drugName,
+      doseText = doseText,
+      takenAt = resolvedTakenAt,
+      timing = timing,
+      reliefScore = reliefScore,
+      scheduleReminder = scheduleReminder && takenDate == todayDate,
+      reminderDelayMinutes = reminderDelayMinutes,
+      notificationPermissionGranted = notificationPermissionGranted,
+      onSuccess = onSuccess,
+    )
+  }
+
   fun logMedicationDose(
     drugName: String,
     doseText: String,
@@ -363,6 +457,7 @@ class TimelineViewModel @Inject constructor(
     notificationPermissionGranted: Boolean,
     onSuccess: () -> Unit,
   ) {
+    val effectiveReminder = scheduleReminder && takenAt.toLocalDate() == todayDate
     viewModelScope.launch {
       when (
         val result =
@@ -378,7 +473,7 @@ class TimelineViewModel @Inject constructor(
         is LongitudinalSaveResult.Saved -> {
           val savedDose = result.value
           var feedback = "Rescue dose saved."
-          if (scheduleReminder) {
+          if (effectiveReminder) {
             if (!notificationPermissionGranted) {
               feedback = "Rescue dose saved. Notification permission was declined, so no reminder was scheduled."
             } else {
@@ -634,11 +729,12 @@ class TimelineViewModel @Inject constructor(
   fun toggleComorbidityFlare(
     conditionType: ComorbidityType,
     isFlaring: Boolean,
-    date: LocalDate = todayDate,
+    date: LocalDate = comorbidityDateState.value,
   ) {
+    val resolvedDate = if (date.isAfter(todayDate)) todayDate else date
     viewModelScope.launch {
       toggleComorbidityFlareUseCase(
-        date = date,
+        date = resolvedDate,
         conditionType = conditionType,
         isFlaring = isFlaring,
       )

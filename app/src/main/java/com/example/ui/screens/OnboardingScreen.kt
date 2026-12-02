@@ -65,7 +65,7 @@ fun OnboardingScreen(
       verticalArrangement = Arrangement.spacedBy(spacing.itemGap),
     ) {
       item(key = "onboarding_header") {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        EndoLogCard(isHero = true) {
           EndoLogStatusPill(text = stringResource(R.string.m1_build_badge))
           Text(
             text = stringResource(R.string.onboarding_title),

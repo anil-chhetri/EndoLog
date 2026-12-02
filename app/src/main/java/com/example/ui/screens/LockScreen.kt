@@ -22,6 +22,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.ui.components.EndoLogCard
+import com.example.ui.components.EndoLogIconBadge
 import com.example.ui.components.EndoLogPrimaryButton
 import com.example.ui.theme.LocalEndoLogSpacing
 
@@ -49,12 +50,10 @@ fun LockScreen(
         modifier = Modifier.fillMaxWidth().widthIn(max = 520.dp),
         verticalArrangement = Arrangement.spacedBy(spacing.itemGap),
       ) {
-        EndoLogCard {
-          Icon(
-            imageVector = Icons.Outlined.Lock,
+        EndoLogCard(isHero = true) {
+          EndoLogIconBadge(
+            icon = Icons.Outlined.Lock,
             contentDescription = stringResource(R.string.cd_lock_icon),
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(32.dp),
           )
           Text(
             text = stringResource(R.string.lock_screen_title),

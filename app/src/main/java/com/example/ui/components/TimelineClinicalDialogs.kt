@@ -80,6 +80,9 @@ fun TreatmentEditorDialog(
     mutableStateOf((existing?.startDate ?: todayDate).toString())
   }
   var isActive by rememberSaveable(existing?.id) { mutableStateOf(existing?.isActive ?: true) }
+  var endDateText by rememberSaveable(existing?.id) {
+    mutableStateOf((existing?.endDate ?: todayDate).toString())
+  }
   var changeReason by rememberSaveable(existing?.id) {
     mutableStateOf(if (existing == null) "" else existing.changeReason.orEmpty())
   }
@@ -164,7 +167,7 @@ fun TreatmentEditorDialog(
             startDateText = it
             localDateError = null
           },
-          label = { Text(stringResource(R.string.label_date_yyyy_mm_dd)) },
+          label = { Text("Start date (YYYY-MM-DD)") },
           singleLine = true,
           modifier = Modifier.fillMaxWidth().testTag("treatment_start_date_input"),
         )
@@ -181,8 +184,23 @@ fun TreatmentEditorDialog(
             )
             Switch(
               checked = isActive,
-              onCheckedChange = { isActive = it },
+              onCheckedChange = {
+                isActive = it
+                localDateError = null
+              },
               modifier = Modifier.minimumInteractiveComponentSize().testTag("treatment_active_switch"),
+            )
+          }
+          if (!isActive) {
+            OutlinedTextField(
+              value = endDateText,
+              onValueChange = {
+                endDateText = it
+                localDateError = null
+              },
+              label = { Text("Stop date (YYYY-MM-DD)") },
+              singleLine = true,
+              modifier = Modifier.fillMaxWidth().testTag("treatment_end_date_input"),
             )
           }
           OutlinedTextField(
@@ -212,7 +230,21 @@ fun TreatmentEditorDialog(
             localDateError = "Enter a valid start date in YYYY-MM-DD format."
             return@Button
           }
-          val endDate = if (!isActive) existing?.endDate ?: todayDate else null
+          val resolvedEndDate =
+            if (!isActive) {
+              val parsedEnd = runCatching { LocalDate.parse(endDateText.trim()) }.getOrNull()
+              if (parsedEnd == null) {
+                localDateError = "Enter a valid stop date in YYYY-MM-DD format."
+                return@Button
+              }
+              if (parsedEnd.isBefore(parsedStart)) {
+                localDateError = "Stop date cannot be before start date."
+                return@Button
+              }
+              parsedEnd
+            } else {
+              null
+            }
           onSave(
             existing?.id,
             name,
@@ -221,7 +253,7 @@ fun TreatmentEditorDialog(
             if (regimen == RegimenType.CYCLIC) activeDaysText.toIntOrNull() else null,
             if (regimen == RegimenType.CYCLIC) gapDaysText.toIntOrNull() else null,
             parsedStart,
-            endDate,
+            resolvedEndDate,
             if (existing != null) changeReason else null,
             isActive,
           )
@@ -251,13 +283,16 @@ fun TreatmentEditorDialog(
 @Composable
 fun SideEffectDialog(
   treatmentName: String,
+  todayDate: LocalDate,
   validationError: String?,
-  onSave: (type: SideEffectType, severity: Int, note: String?) -> Unit,
+  onSave: (type: SideEffectType, severity: Int, date: LocalDate, note: String?) -> Unit,
   onDismiss: () -> Unit,
 ) {
   var selectedType by rememberSaveable { mutableStateOf(SideEffectType.NAUSEA) }
   var severity by rememberSaveable { mutableIntStateOf(3) }
+  var dateText by rememberSaveable { mutableStateOf(todayDate.toString()) }
   var note by rememberSaveable { mutableStateOf("") }
+  var localDateError by rememberSaveable { mutableStateOf<String?>(null) }
 
   AlertDialog(
     onDismissRequest = onDismiss,
@@ -273,6 +308,16 @@ fun SideEffectDialog(
         modifier = Modifier.verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(10.dp),
       ) {
+        OutlinedTextField(
+          value = dateText,
+          onValueChange = {
+            dateText = it
+            localDateError = null
+          },
+          label = { Text(stringResource(R.string.label_date_yyyy_mm_dd)) },
+          singleLine = true,
+          modifier = Modifier.fillMaxWidth().testTag("side_effect_date_input"),
+        )
         Text(
           text = "Side effect (8 options)",
           style = MaterialTheme.typography.titleSmall,
@@ -314,18 +359,31 @@ fun SideEffectDialog(
           minLines = 2,
           modifier = Modifier.fillMaxWidth().testTag("side_effect_note_input"),
         )
-        if (!validationError.isNullOrBlank()) {
+        val combinedError = localDateError ?: validationError
+        if (!combinedError.isNullOrBlank()) {
           Text(
-            text = validationError,
+            text = combinedError,
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.error,
+            modifier = Modifier.testTag("side_effect_dialog_error"),
           )
         }
       }
     },
     confirmButton = {
       Button(
-        onClick = { onSave(selectedType, severity, note.ifBlank { null }) },
+        onClick = {
+          val parsedDate = runCatching { LocalDate.parse(dateText.trim()) }.getOrNull()
+          if (parsedDate == null) {
+            localDateError = "Enter a valid date in YYYY-MM-DD format."
+            return@Button
+          }
+          if (parsedDate.isAfter(todayDate)) {
+            localDateError = "Date cannot be in the future."
+            return@Button
+          }
+          onSave(selectedType, severity, parsedDate, note.ifBlank { null })
+        },
         shape = EndoLogButtonShape,
         modifier =
           Modifier
@@ -350,10 +408,12 @@ fun SideEffectDialog(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun RescueMedicationDialog(
+  todayDate: LocalDate,
   validationError: String?,
   onSave: (
     drugName: String,
     doseText: String,
+    takenDate: LocalDate,
     timing: MedicationTiming,
     reliefScore: Int?,
     scheduleReminder: Boolean,
@@ -365,6 +425,7 @@ fun RescueMedicationDialog(
   val context = LocalContext.current
   var drugName by rememberSaveable { mutableStateOf("") }
   var doseText by rememberSaveable { mutableStateOf("") }
+  var dateText by rememberSaveable { mutableStateOf(todayDate.toString()) }
   var timing by rememberSaveable { mutableStateOf(MedicationTiming.BEFORE_PEAK) }
   var logReliefNow by rememberSaveable { mutableStateOf(false) }
   var reliefScore by rememberSaveable { mutableIntStateOf(5) }
@@ -372,6 +433,9 @@ fun RescueMedicationDialog(
   var delayMinutes by rememberSaveable { mutableStateOf(90L) }
   var showNotificationRationale by rememberSaveable { mutableStateOf(false) }
   var localError by rememberSaveable { mutableStateOf<String?>(null) }
+
+  val parsedDate = runCatching { LocalDate.parse(dateText.trim()) }.getOrNull()
+  val isBackDated = parsedDate != null && parsedDate.isBefore(todayDate)
 
   fun hasPostNotificationsPermission(): Boolean =
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -383,12 +447,14 @@ fun RescueMedicationDialog(
 
   val notificationLauncher =
     rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+      val saveDate = runCatching { LocalDate.parse(dateText.trim()) }.getOrNull() ?: todayDate
       onSave(
         drugName,
         doseText,
+        saveDate,
         timing,
         if (logReliefNow) reliefScore else null,
-        true,
+        saveDate == todayDate,
         delayMinutes,
         granted,
       )
@@ -418,12 +484,14 @@ fun RescueMedicationDialog(
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
               notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
             } else {
+              val saveDate = runCatching { LocalDate.parse(dateText.trim()) }.getOrNull() ?: todayDate
               onSave(
                 drugName,
                 doseText,
+                saveDate,
                 timing,
                 if (logReliefNow) reliefScore else null,
-                true,
+                saveDate == todayDate,
                 delayMinutes,
                 true,
               )
@@ -443,9 +511,11 @@ fun RescueMedicationDialog(
         TextButton(
           onClick = {
             showNotificationRationale = false
+            val saveDate = runCatching { LocalDate.parse(dateText.trim()) }.getOrNull() ?: todayDate
             onSave(
               drugName,
               doseText,
+              saveDate,
               timing,
               if (logReliefNow) reliefScore else null,
               false,
@@ -498,6 +568,20 @@ fun RescueMedicationDialog(
           label = { Text(stringResource(R.string.med_input_dose)) },
           singleLine = true,
           modifier = Modifier.fillMaxWidth().testTag("med_dose_input"),
+        )
+        OutlinedTextField(
+          value = dateText,
+          onValueChange = {
+            dateText = it
+            localError = null
+            val nextParsed = runCatching { LocalDate.parse(it.trim()) }.getOrNull()
+            if (nextParsed != null && nextParsed.isBefore(todayDate)) {
+              wantsReminder = false
+            }
+          },
+          label = { Text(stringResource(R.string.label_date_yyyy_mm_dd)) },
+          singleLine = true,
+          modifier = Modifier.fillMaxWidth().testTag("med_date_input"),
         )
         Text(
           text = stringResource(R.string.med_input_timing),
@@ -559,18 +643,24 @@ fun RescueMedicationDialog(
               style = MaterialTheme.typography.bodyMedium,
             )
             Text(
-              text = stringResource(R.string.med_reminder_toggle_helper),
+              text =
+                if (isBackDated) {
+                  "Reminders only apply to Today's doses."
+                } else {
+                  stringResource(R.string.med_reminder_toggle_helper)
+                },
               style = MaterialTheme.typography.bodySmall,
               color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
           }
           Switch(
-            checked = wantsReminder,
+            checked = wantsReminder && !isBackDated,
+            enabled = !isBackDated,
             onCheckedChange = { wantsReminder = it },
             modifier = Modifier.minimumInteractiveComponentSize().testTag("med_reminder_switch"),
           )
         }
-        if (wantsReminder) {
+        if (wantsReminder && !isBackDated) {
           FlowRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -607,15 +697,26 @@ fun RescueMedicationDialog(
             localError = "Please enter the dose taken."
             return@Button
           }
-          if (wantsReminder && !hasPostNotificationsPermission()) {
+          val saveDate = runCatching { LocalDate.parse(dateText.trim()) }.getOrNull()
+          if (saveDate == null) {
+            localError = "Enter a valid date in YYYY-MM-DD format."
+            return@Button
+          }
+          if (saveDate.isAfter(todayDate)) {
+            localError = "Date cannot be in the future."
+            return@Button
+          }
+          val allowReminder = wantsReminder && saveDate == todayDate
+          if (allowReminder && !hasPostNotificationsPermission()) {
             showNotificationRationale = true
           } else {
             onSave(
               drugName,
               doseText,
+              saveDate,
               timing,
               if (logReliefNow) reliefScore else null,
-              wantsReminder,
+              allowReminder,
               delayMinutes,
               hasPostNotificationsPermission(),
             )
