@@ -10,7 +10,7 @@ Testers and users preparing multi-day symptom histories (for Baseline/Flare Sign
 
 ## Options Considered
 1. **Calendar-first Check-In tab with selectable-date Check-In window (default: Today)** — Convert the Check-In tab into an interactive monthly calendar backed by `observeAllCheckIns()` where today is selected and its Check-In window is visible by default; tapping any valid date up to today opens/updates the Check-In window for that exact date (`Tier 1A`, `Tier 1B`, `Tier 2`, `Same as yesterday`, `Log a bad day`, and `+ Life event`).
-2. Hidden debug-only fixture button — Rejected because manual testers and real users also need to backfill or edit missed days cleanly without fake data generators.
+2. Hidden debug-only fixture button — Rejected because manual testers and real users also need to backfill or edit missed days cleanly without fake data generators. it should also allow user to fill in details about missed days and also review the data entered on old days based on calendar click.
 
 ## Decision & Rationale
 Adopt Option 1 cleanly across `:core:domain`, `:core:data`, and `:app` (`CheckInViewModel`, `CheckInCalendarCard`, `CheckInScreen`):

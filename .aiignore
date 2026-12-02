@@ -1,0 +1,21 @@
+# --- Historical planning & execution logs (never needed for active issues) ---
+work/
+milestones/
+tasks/
+
+# --- Reference docs (attach explicitly only when an issue requires them) ---
+docs/
+
+# --- Build, CI, and generated outputs ---
+.github/
+gradle/
+**/build/
+app/proguard-rules.pro
+
+# --- Other issue files & templates (uncomment/keep only your active issue) ---
+issues/INDEX.md
+issues/README.md
+issues/TEMPLATE-*.md
+issues/SECURITY_ISSUE_TEMPLATE.md
+issues/ISSUE-001-*.md
+issues/ISSUE-002-*.md
