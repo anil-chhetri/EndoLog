@@ -99,15 +99,15 @@ class M1FlowsRobolectricTest {
     }
     composeTestRule.onNodeWithTag("settings_lock_message").performScrollTo().assertIsDisplayed()
 
-    // 3. Open Database Diagnostics from Settings -> verify v2 schema & sample fixture insert
+    // 3. Open Database Diagnostics from Settings -> verify v3 schema & sample fixture insert
     composeTestRule.onNodeWithTag("settings_lazy_column")
       .performScrollToNode(hasTestTag("settings_open_db_diag_button"))
     composeTestRule.onNodeWithTag("settings_open_db_diag_button").performScrollTo().performClick()
     composeTestRule.waitUntil(timeoutMillis = 10_000) {
-      composeTestRule.onAllNodesWithText("Schema version: v2", substring = true)
+      composeTestRule.onAllNodesWithText("Schema version: v3", substring = true)
         .fetchSemanticsNodes().isNotEmpty()
     }
-    composeTestRule.onNodeWithTag("db_diag_summary").assertTextContains("Schema version: v2", substring = true)
+    composeTestRule.onNodeWithTag("db_diag_summary").assertTextContains("Schema version: v3", substring = true)
     composeTestRule.onNodeWithTag("db_diag_insert_fixture_button").performScrollTo().performClick()
     composeTestRule.waitUntil(timeoutMillis = 10_000) {
       composeTestRule.onAllNodesWithText("Sample encrypted records saved offline (check-in + treatment).")

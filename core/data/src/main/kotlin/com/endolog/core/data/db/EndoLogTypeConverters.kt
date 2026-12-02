@@ -171,4 +171,29 @@ class EndoLogTypeConverters {
   @TypeConverter
   fun toLifeEventType(value: String?): LifeEventType? =
     value?.let(LifeEventType::valueOf)
+
+  @TypeConverter
+  fun fromLocalTime(value: java.time.LocalTime?): String? = value?.toString()
+
+  @TypeConverter
+  fun toLocalTime(value: String?): java.time.LocalTime? = value?.let(java.time.LocalTime::parse)
+
+  @TypeConverter
+  fun fromDayOfWeekSet(value: Set<java.time.DayOfWeek>?): String =
+    Json.encodeToString(value?.map { it.name }?.sorted() ?: emptyList())
+
+  @TypeConverter
+  fun toDayOfWeekSet(value: String?): Set<java.time.DayOfWeek> =
+    if (value.isNullOrBlank()) {
+      emptySet()
+    } else {
+      Json.decodeFromString<List<String>>(value).map(java.time.DayOfWeek::valueOf).toSet()
+    }
+
+  @TypeConverter
+  fun fromTrackerStatus(value: com.endolog.core.domain.model.TrackerStatus?): String? = value?.name
+
+  @TypeConverter
+  fun toTrackerStatus(value: String?): com.endolog.core.domain.model.TrackerStatus? =
+    value?.let(com.endolog.core.domain.model.TrackerStatus::valueOf)
 }

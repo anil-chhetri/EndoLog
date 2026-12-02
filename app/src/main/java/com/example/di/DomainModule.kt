@@ -11,6 +11,7 @@ import com.endolog.core.domain.repository.ClinicalDataRepository
 import com.endolog.core.domain.repository.LongitudinalRepository
 import com.endolog.core.domain.repository.ProfileRepository
 import com.endolog.core.domain.repository.Tier2Repository
+import com.endolog.core.domain.repository.TrackerRepository
 import com.endolog.core.domain.signal.SignalEngine
 import com.endolog.core.domain.state.StateResolver
 import com.endolog.core.domain.time.AppDispatchers
@@ -28,6 +29,7 @@ import com.endolog.core.domain.usecase.DeletePhysioLogUseCase
 import com.endolog.core.domain.usecase.DeleteScanReviewUseCase
 import com.endolog.core.domain.usecase.DeleteSideEffectUseCase
 import com.endolog.core.domain.usecase.DeleteSurgeryUseCase
+import com.endolog.core.domain.usecase.DeleteTrackerUseCase
 import com.endolog.core.domain.usecase.DeleteVoiceNoteUseCase
 import com.endolog.core.domain.usecase.DismissRedFlagPromptUseCase
 import com.endolog.core.domain.usecase.EvaluateAppLockUseCase
@@ -41,6 +43,7 @@ import com.endolog.core.domain.usecase.LogTreatmentDoseUseCase
 import com.endolog.core.domain.usecase.ObserveActiveCustomQuestionsUseCase
 import com.endolog.core.domain.usecase.ObserveActiveTopQuestionUseCase
 import com.endolog.core.domain.usecase.ObserveAllCheckInsUseCase
+import com.endolog.core.domain.usecase.ObserveAllTrackersUseCase
 import com.endolog.core.domain.usecase.ObserveAppPreferencesUseCase
 import com.endolog.core.domain.usecase.ObserveCareTeamUseCase
 import com.endolog.core.domain.usecase.ObserveCheckInByDateUseCase
@@ -57,6 +60,7 @@ import com.endolog.core.domain.usecase.ObserveProfileUseCase
 import com.endolog.core.domain.usecase.ObserveScanReviewsUseCase
 import com.endolog.core.domain.usecase.ObserveSurgeriesUseCase
 import com.endolog.core.domain.usecase.ObserveTimelineUseCase
+import com.endolog.core.domain.usecase.ObserveTrackersForDateUseCase
 import com.endolog.core.domain.usecase.ObserveTreatmentsUseCase
 import com.endolog.core.domain.usecase.ObserveTreatmentsWithAdherenceUseCase
 import com.endolog.core.domain.usecase.ObserveVisibilityStateUseCase
@@ -71,15 +75,19 @@ import com.endolog.core.domain.usecase.SaveLifeEventUseCase
 import com.endolog.core.domain.usecase.SavePhysioLogUseCase
 import com.endolog.core.domain.usecase.SaveScanReviewUseCase
 import com.endolog.core.domain.usecase.SaveSurgeryUseCase
+import com.endolog.core.domain.usecase.SaveTrackerUseCase
 import com.endolog.core.domain.usecase.SaveTreatmentUseCase
 import com.endolog.core.domain.usecase.SaveVoiceNoteUseCase
 import com.endolog.core.domain.usecase.SeedM1VerificationFixtureUseCase
 import com.endolog.core.domain.usecase.SetBiometricLockUseCase
 import com.endolog.core.domain.usecase.SetFlareModeUseCase
 import com.endolog.core.domain.usecase.SetMedicationReminderScheduledUseCase
+import com.endolog.core.domain.usecase.SetShowTrackerNotificationDetailsUseCase
 import com.endolog.core.domain.usecase.SetTopQuestionUseCase
+import com.endolog.core.domain.usecase.SetTrackerStatusForDateUseCase
 import com.endolog.core.domain.usecase.StartFlareBadDayCheckInUseCase
 import com.endolog.core.domain.usecase.ToggleComorbidityFlareUseCase
+import com.endolog.core.domain.usecase.ToggleTrackerActiveUseCase
 import com.endolog.core.domain.usecase.UpdateFertilityStatusUseCase
 import dagger.Module
 import dagger.Provides
@@ -503,4 +511,45 @@ object DomainModule {
   fun provideGenerateClinicianPdfUseCase(
     exportRepository: ClinicianExportRepository,
   ): GenerateClinicianPdfUseCase = GenerateClinicianPdfUseCase(exportRepository)
+
+  // ---- ISSUE-004 Trackers & Scheduled Reminders ----
+
+  @Provides
+  fun provideObserveTrackersForDateUseCase(
+    repository: TrackerRepository,
+    clock: Clock,
+  ): ObserveTrackersForDateUseCase = ObserveTrackersForDateUseCase(repository, clock)
+
+  @Provides
+  fun provideObserveAllTrackersUseCase(
+    repository: TrackerRepository,
+  ): ObserveAllTrackersUseCase = ObserveAllTrackersUseCase(repository)
+
+  @Provides
+  fun provideSaveTrackerUseCase(
+    repository: TrackerRepository,
+    clock: Clock,
+  ): SaveTrackerUseCase = SaveTrackerUseCase(repository, clock)
+
+  @Provides
+  fun provideSetTrackerStatusForDateUseCase(
+    repository: TrackerRepository,
+    clock: Clock,
+  ): SetTrackerStatusForDateUseCase = SetTrackerStatusForDateUseCase(repository, clock)
+
+  @Provides
+  fun provideToggleTrackerActiveUseCase(
+    repository: TrackerRepository,
+    clock: Clock,
+  ): ToggleTrackerActiveUseCase = ToggleTrackerActiveUseCase(repository, clock)
+
+  @Provides
+  fun provideDeleteTrackerUseCase(
+    repository: TrackerRepository,
+  ): DeleteTrackerUseCase = DeleteTrackerUseCase(repository)
+
+  @Provides
+  fun provideSetShowTrackerNotificationDetailsUseCase(
+    repository: AppPreferencesRepository,
+  ): SetShowTrackerNotificationDetailsUseCase = SetShowTrackerNotificationDetailsUseCase(repository)
 }

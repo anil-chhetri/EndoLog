@@ -16,6 +16,8 @@ import com.endolog.core.data.db.dao.ScanReviewDao
 import com.endolog.core.data.db.dao.SideEffectEventDao
 import com.endolog.core.data.db.dao.SurgeryDao
 import com.endolog.core.data.db.dao.TopQuestionDao
+import com.endolog.core.data.db.dao.TrackerItemDao
+import com.endolog.core.data.db.dao.TrackerLogDao
 import com.endolog.core.data.db.dao.TreatmentDao
 import com.endolog.core.data.db.dao.TreatmentDoseEventDao
 import com.endolog.core.data.db.dao.VoiceNoteDao
@@ -32,6 +34,8 @@ import com.endolog.core.data.db.entity.ScanReviewEntity
 import com.endolog.core.data.db.entity.SideEffectEventEntity
 import com.endolog.core.data.db.entity.SurgeryEntity
 import com.endolog.core.data.db.entity.TopQuestionEntity
+import com.endolog.core.data.db.entity.TrackerItemEntity
+import com.endolog.core.data.db.entity.TrackerLogEntity
 import com.endolog.core.data.db.entity.TreatmentDoseEventEntity
 import com.endolog.core.data.db.entity.TreatmentEntity
 import com.endolog.core.data.db.entity.VoiceNoteEntity
@@ -54,6 +58,8 @@ import com.endolog.core.data.db.entity.VoiceNoteEntity
     CustomAnswerEntity::class,
     LifeEventEntity::class,
     TopQuestionEntity::class,
+    TrackerItemEntity::class,
+    TrackerLogEntity::class,
   ],
   version = EndoLogDatabase.CURRENT_VERSION,
   exportSchema = true,
@@ -92,8 +98,12 @@ abstract class EndoLogDatabase : RoomDatabase() {
 
   abstract fun topQuestionDao(): TopQuestionDao
 
+  abstract fun trackerItemDao(): TrackerItemDao
+
+  abstract fun trackerLogDao(): TrackerLogDao
+
   companion object {
     const val DATABASE_NAME = "endolog_encrypted.db"
-    const val CURRENT_VERSION = 2
+    const val CURRENT_VERSION = 3
   }
 }

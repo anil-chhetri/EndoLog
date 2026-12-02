@@ -13,6 +13,8 @@ import com.endolog.core.data.db.entity.ScanReviewEntity
 import com.endolog.core.data.db.entity.SideEffectEventEntity
 import com.endolog.core.data.db.entity.SurgeryEntity
 import com.endolog.core.data.db.entity.TopQuestionEntity
+import com.endolog.core.data.db.entity.TrackerItemEntity
+import com.endolog.core.data.db.entity.TrackerLogEntity
 import com.endolog.core.data.db.entity.TreatmentDoseEventEntity
 import com.endolog.core.data.db.entity.TreatmentEntity
 import com.endolog.core.data.db.entity.VoiceNoteEntity
@@ -33,9 +35,12 @@ import com.endolog.core.domain.model.PhysioResponse
 import com.endolog.core.domain.model.RegimenType
 import com.endolog.core.domain.model.ScanReviewType
 import com.endolog.core.domain.model.SideEffectType
+import com.endolog.core.domain.model.TrackerStatus
 import com.endolog.core.domain.model.TranscriptStatus
+import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.LocalTime
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -58,6 +63,8 @@ data class EndoLogBackupArchive(
   val customAnswers: List<BackupCustomAnswerRecord> = emptyList(),
   val lifeEvents: List<BackupLifeEventRecord> = emptyList(),
   val topQuestions: List<BackupTopQuestionRecord> = emptyList(),
+  val trackerItems: List<BackupTrackerItemRecord> = emptyList(),
+  val trackerLogs: List<BackupTrackerLogRecord> = emptyList(),
 ) {
   fun totalRecordCount(): Int =
     profiles.size +
@@ -75,7 +82,9 @@ data class EndoLogBackupArchive(
       customQuestions.size +
       customAnswers.size +
       lifeEvents.size +
-      topQuestions.size
+      topQuestions.size +
+      trackerItems.size +
+      trackerLogs.size
 }
 
 @Serializable
@@ -286,6 +295,28 @@ data class BackupTopQuestionRecord(
   val questionText: String,
   val isActive: Boolean,
   val createdAt: String,
+  val updatedAt: String,
+)
+
+@Serializable
+data class BackupTrackerItemRecord(
+  val id: String,
+  val title: String,
+  val scheduledTime: String,
+  val daysOfWeek: List<String>,
+  val reminderEnabled: Boolean,
+  val showDetailsInNotification: Boolean,
+  val isActive: Boolean,
+  val createdAt: String,
+  val updatedAt: String,
+)
+
+@Serializable
+data class BackupTrackerLogRecord(
+  val id: String,
+  val trackerId: String,
+  val date: String,
+  val status: String,
   val updatedAt: String,
 )
 
@@ -696,5 +727,49 @@ fun BackupTopQuestionRecord.toEntity() =
     questionText = questionText,
     isActive = isActive,
     createdAt = LocalDateTime.parse(createdAt),
+    updatedAt = LocalDateTime.parse(updatedAt),
+  )
+
+fun TrackerItemEntity.toBackupRecord() =
+  BackupTrackerItemRecord(
+    id = id,
+    title = title,
+    scheduledTime = scheduledTime.toString(),
+    daysOfWeek = daysOfWeek.map { it.name }.sorted(),
+    reminderEnabled = reminderEnabled,
+    showDetailsInNotification = showDetailsInNotification,
+    isActive = isActive,
+    createdAt = createdAt.toString(),
+    updatedAt = updatedAt.toString(),
+  )
+
+fun BackupTrackerItemRecord.toEntity() =
+  TrackerItemEntity(
+    id = id,
+    title = title,
+    scheduledTime = LocalTime.parse(scheduledTime),
+    daysOfWeek = daysOfWeek.map(DayOfWeek::valueOf).toSet(),
+    reminderEnabled = reminderEnabled,
+    showDetailsInNotification = showDetailsInNotification,
+    isActive = isActive,
+    createdAt = LocalDateTime.parse(createdAt),
+    updatedAt = LocalDateTime.parse(updatedAt),
+  )
+
+fun TrackerLogEntity.toBackupRecord() =
+  BackupTrackerLogRecord(
+    id = id,
+    trackerId = trackerId,
+    date = date.toString(),
+    status = status.name,
+    updatedAt = updatedAt.toString(),
+  )
+
+fun BackupTrackerLogRecord.toEntity() =
+  TrackerLogEntity(
+    id = id,
+    trackerId = trackerId,
+    date = LocalDate.parse(date),
+    status = TrackerStatus.valueOf(status),
     updatedAt = LocalDateTime.parse(updatedAt),
   )

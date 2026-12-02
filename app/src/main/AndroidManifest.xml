@@ -7,6 +7,9 @@
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <!-- M4 T17 point-of-need permission for optional delayed relief reminder (requested only when user enables reminder). -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- ISSUE-004 exact scheduled tracker reminders (falls back gracefully when denied/unavailable) & reboot rescheduling. -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <application
         android:name=".EndoLogApplication"
@@ -21,6 +24,7 @@
         <activity
             android:name=".MainActivity"
             android:exported="true"
+            android:launchMode="singleTop"
             android:theme="@style/Theme.EndoLog">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -32,6 +36,21 @@
         <receiver
             android:name=".notifications.ReliefReminderReceiver"
             android:exported="false" />
+
+        <receiver
+            android:name=".notifications.TrackerReminderReceiver"
+            android:exported="false" />
+
+        <receiver
+            android:name=".notifications.TrackerRescheduleReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+        </receiver>
 
         <provider
             android:name="androidx.core.content.FileProvider"

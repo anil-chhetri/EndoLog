@@ -63,6 +63,8 @@ class RoomClinicalDataRepository @Inject constructor(
           database.customAnswerDao().observeCount().map { "custom_answers" to it },
           database.lifeEventDao().observeCount().map { "life_events" to it },
           database.topQuestionDao().observeCount().map { "top_questions" to it },
+          database.trackerItemDao().observeCount().map { "tracker_items" to it },
+          database.trackerLogDao().observeCount().map { "tracker_logs" to it },
         )
       combine(countFlows) { pairs ->
         DatabaseDiagnostics(

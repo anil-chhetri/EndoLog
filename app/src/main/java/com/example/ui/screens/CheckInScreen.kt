@@ -69,6 +69,7 @@ import com.endolog.core.domain.model.CustomAnswerType
 import com.endolog.core.domain.model.FunctionImpact
 import com.endolog.core.domain.model.LifeEventType
 import com.endolog.core.domain.model.PainPattern
+import com.endolog.core.domain.model.TrackerStatus
 import com.endolog.core.domain.model.VoiceNote
 import com.example.R
 import com.example.ui.CheckInUiState
@@ -93,6 +94,7 @@ import com.example.ui.components.Tier2CustomQuestionsCard
 import com.example.ui.components.Tier2PromptAndTagsCard
 import com.example.ui.components.Tier2VoiceCaptureCard
 import com.example.ui.components.TopQuestionEditorDialog
+import com.example.ui.components.TrackerSectionCard
 import com.example.ui.theme.EndoLogButtonShape
 import com.example.ui.theme.EndoLogTheme
 import com.example.ui.theme.LocalEndoLogSpacing
@@ -165,6 +167,8 @@ fun CheckInScreen(
   onSelectToday: () -> Unit = {},
   onOpenCalendar: () -> Unit = {},
   onSaveCheckIn: () -> Unit = {},
+  onTapMarkTrackerTaken: (String) -> Unit = {},
+  onSetTrackerStatus: (String, TrackerStatus) -> Unit = { _, _ -> },
   onBackHome: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
@@ -595,6 +599,18 @@ fun CheckInScreen(
             )
           }
         }
+      }
+
+      item(key = "checkin_trackers") {
+        TrackerSectionCard(
+          entries = uiState.trackersForSelectedDate,
+          tagPrefix = "checkin",
+          subtitle = stringResource(R.string.tracker_section_subtitle_checkin),
+          emptyMessage = stringResource(R.string.tracker_empty_checkin),
+          canCreateOrManage = false,
+          onTapMarkTaken = onTapMarkTrackerTaken,
+          onSelectStatus = onSetTrackerStatus,
+        )
       }
 
       // Tier 1A Quick-Log (< 60s)

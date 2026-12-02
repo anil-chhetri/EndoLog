@@ -1,5 +1,12 @@
 package com.example.ui.screens
 
+import android.Manifest
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -14,21 +21,29 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.endolog.core.domain.model.CheckIn
 import com.endolog.core.domain.model.Profile
 import com.endolog.core.domain.model.TopQuestion
+import com.endolog.core.domain.model.TrackerItem
+import com.endolog.core.domain.model.TrackerStatus
 import com.endolog.core.domain.state.VisibilityState
 import com.example.R
+import com.example.ui.HomeTrackerUiState
 import com.example.ui.components.EndoLogCard
 import com.example.ui.components.EndoLogFlareSuggestionBanner
 import com.example.ui.components.EndoLogFlareToggleRow
@@ -38,11 +53,17 @@ import com.example.ui.components.EndoLogPrimaryButton
 import com.example.ui.components.EndoLogSecondaryButton
 import com.example.ui.components.EndoLogSectionHeader
 import com.example.ui.components.EndoLogStatusPill
+import com.example.ui.components.ManageTrackersDialog
 import com.example.ui.components.TopQuestionEditorDialog
 import com.example.ui.components.TopQuestionSummaryCard
+import com.example.ui.components.TrackerEditorDialog
+import com.example.ui.components.TrackerSectionCard
 import com.example.ui.theme.EndoLogTheme
 import com.example.ui.theme.LocalEndoLogSpacing
 import com.example.ui.theme.TabularNumberStyle
+import java.time.DayOfWeek
+import java.time.LocalDate
+import java.time.LocalTime
 
 @Composable
 fun HomeScreen(
@@ -63,10 +84,50 @@ fun HomeScreen(
   onSaveTopQuestion: (questionText: String, onSuccess: () -> Unit) -> Unit,
   onClearTopQuestion: (onComplete: () -> Unit) -> Unit,
   onClearTopQuestionError: () -> Unit,
+  trackerState: HomeTrackerUiState = HomeTrackerUiState(todayDate = LocalDate.now()),
+  onTapMarkTrackerTaken: (String) -> Unit = {},
+  onSetTrackerStatus: (String, TrackerStatus) -> Unit = { _, _ -> },
+  onSaveTracker: (
+    existingId: String?,
+    title: String,
+    scheduledTime: LocalTime,
+    daysOfWeek: Set<DayOfWeek>,
+    reminderEnabled: Boolean,
+    showDetailsInNotification: Boolean,
+    isActive: Boolean,
+    onSaved: () -> Unit,
+  ) -> Unit = { _, _, _, _, _, _, _, _ -> },
+  onToggleTrackerActive: (String, Boolean) -> Unit = { _, _ -> },
+  onDeleteTracker: (String, () -> Unit) -> Unit = { _, _ -> },
+  onClearTrackerValidationError: () -> Unit = {},
+  onRefreshTrackerPermissions: () -> Unit = {},
   modifier: Modifier = Modifier,
 ) {
   val spacing = LocalEndoLogSpacing.current
+  val context = LocalContext.current
+  val lifecycleOwner = LocalLifecycleOwner.current
   var showTopQuestionDialog by rememberSaveable { mutableStateOf(false) }
+  var showTrackerEditor by rememberSaveable { mutableStateOf(false) }
+  var editingTrackerId by rememberSaveable { mutableStateOf<String?>(null) }
+  var showManageTrackersDialog by rememberSaveable { mutableStateOf(false) }
+
+  val notifPermissionLauncher =
+    rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { _ ->
+      onRefreshTrackerPermissions()
+    }
+
+  DisposableEffect(lifecycleOwner) {
+    val observer =
+      LifecycleEventObserver { _, event ->
+        if (event == Lifecycle.Event.ON_RESUME) {
+          onRefreshTrackerPermissions()
+        }
+      }
+    lifecycleOwner.lifecycle.addObserver(observer)
+    onDispose {
+      lifecycleOwner.lifecycle.removeObserver(observer)
+    }
+  }
 
   if (showTopQuestionDialog) {
     TopQuestionEditorDialog(
@@ -87,6 +148,63 @@ fun HomeScreen(
         onClearTopQuestionError()
         showTopQuestionDialog = false
       },
+    )
+  }
+
+  if (showTrackerEditor) {
+    val editingTracker: TrackerItem? =
+      editingTrackerId?.let { id -> trackerState.allTrackers.firstOrNull { it.id == id } }
+    TrackerEditorDialog(
+      initialTracker = editingTracker,
+      defaultShowDetailsGlobally = trackerState.showTrackerNotificationDetails,
+      validationError = trackerState.editorValidationError,
+      onSave = { existingId, title, time, days, reminderEnabled, showDetails, isActive ->
+        onSaveTracker(existingId, title, time, days, reminderEnabled, showDetails, isActive) {
+          showTrackerEditor = false
+          editingTrackerId = null
+          if (reminderEnabled && !trackerState.hasNotificationPermission &&
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+          ) {
+            notifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+          }
+        }
+      },
+      onDelete =
+        if (editingTracker != null) {
+          { id ->
+            onDeleteTracker(id) {
+              showTrackerEditor = false
+              editingTrackerId = null
+            }
+          }
+        } else {
+          null
+        },
+      onDismiss = {
+        onClearTrackerValidationError()
+        showTrackerEditor = false
+        editingTrackerId = null
+      },
+    )
+  }
+
+  if (showManageTrackersDialog) {
+    ManageTrackersDialog(
+      trackers = trackerState.allTrackers,
+      onAddNew = {
+        showManageTrackersDialog = false
+        onClearTrackerValidationError()
+        editingTrackerId = null
+        showTrackerEditor = true
+      },
+      onEditTracker = { tracker ->
+        showManageTrackersDialog = false
+        onClearTrackerValidationError()
+        editingTrackerId = tracker.id
+        showTrackerEditor = true
+      },
+      onToggleActive = onToggleTrackerActive,
+      onDismiss = { showManageTrackersDialog = false },
     )
   }
 
@@ -210,6 +328,55 @@ fun HomeScreen(
             )
           }
         }
+      }
+
+      item(key = "home_trackers") {
+        TrackerSectionCard(
+          entries = trackerState.todayTrackers,
+          tagPrefix = "home",
+          subtitle = stringResource(R.string.tracker_section_subtitle_home),
+          emptyMessage = stringResource(R.string.tracker_empty_home),
+          canCreateOrManage = true,
+          totalTrackersCount = trackerState.allTrackers.size,
+          hasNotificationPermission = trackerState.hasNotificationPermission,
+          canScheduleExactAlarms = trackerState.canScheduleExactAlarms,
+          scheduleNoticeMessage = trackerState.scheduleNoticeMessage,
+          onTapMarkTaken = onTapMarkTrackerTaken,
+          onSelectStatus = onSetTrackerStatus,
+          onAddTrackerClick = {
+            onClearTrackerValidationError()
+            editingTrackerId = null
+            showTrackerEditor = true
+          },
+          onManageTrackersClick = { showManageTrackersDialog = true },
+          onEditTrackerClick = { tracker ->
+            onClearTrackerValidationError()
+            editingTrackerId = tracker.id
+            showTrackerEditor = true
+          },
+          onRequestNotificationPermission = {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+              notifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            } else {
+              val intent =
+                Intent(
+                  Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                  Uri.fromParts("package", context.packageName, null),
+                )
+              runCatching { context.startActivity(intent) }
+            }
+          },
+          onRequestExactAlarmPermission = {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+              val intent =
+                Intent(
+                  Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                  Uri.fromParts("package", context.packageName, null),
+                )
+              runCatching { context.startActivity(intent) }
+            }
+          },
+        )
       }
 
       item(key = "home_top_question") {

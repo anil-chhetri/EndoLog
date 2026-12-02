@@ -35,6 +35,7 @@ class DataStoreAppPreferencesRepository @Inject constructor(
     val BIOMETRIC_LOCK_TIMEOUT_SECONDS = longPreferencesKey("biometric_lock_timeout_seconds")
     val LAST_BACKGROUNDED_AT_MILLIS = longPreferencesKey("last_backgrounded_at_millis")
     val LAST_BACKUP_DATE_ISO = stringPreferencesKey("last_backup_date_iso")
+    val SHOW_TRACKER_NOTIFICATION_DETAILS = booleanPreferencesKey("show_tracker_notification_details")
   }
 
   override val preferences: Flow<AppPreferences> =
@@ -56,6 +57,7 @@ class DataStoreAppPreferencesRepository @Inject constructor(
             prefs[Keys.BIOMETRIC_LOCK_TIMEOUT_SECONDS] ?: AppPreferences.DEFAULT_LOCK_TIMEOUT_SECONDS,
           lastBackgroundedAtMillis = prefs[Keys.LAST_BACKGROUNDED_AT_MILLIS],
           lastBackupDateIso = prefs[Keys.LAST_BACKUP_DATE_ISO],
+          showTrackerNotificationDetails = prefs[Keys.SHOW_TRACKER_NOTIFICATION_DETAILS] ?: true,
         )
       }
 
@@ -99,6 +101,13 @@ class DataStoreAppPreferencesRepository @Inject constructor(
       }
     }
     logger.event("backup_metadata_updated")
+  }
+
+  override suspend fun setShowTrackerNotificationDetails(showDetails: Boolean) {
+    dataStore.edit { prefs ->
+      prefs[Keys.SHOW_TRACKER_NOTIFICATION_DETAILS] = showDetails
+    }
+    logger.event("tracker_notification_privacy_updated", "showDetails=$showDetails")
   }
 
   suspend fun clearAllPreferences() {

@@ -15,6 +15,7 @@ import com.endolog.core.data.repository.RoomClinicalDataRepository
 import com.endolog.core.data.repository.RoomLongitudinalRepository
 import com.endolog.core.data.repository.RoomProfileRepository
 import com.endolog.core.data.repository.RoomTier2Repository
+import com.endolog.core.data.repository.RoomTrackerRepository
 import com.endolog.core.data.security.AndroidKeyStoreMasterCipher
 import com.endolog.core.data.security.MasterKeyCipher
 import com.endolog.core.domain.export.ClinicianExportRepository
@@ -25,6 +26,7 @@ import com.endolog.core.domain.repository.ClinicalDataRepository
 import com.endolog.core.domain.repository.LongitudinalRepository
 import com.endolog.core.domain.repository.ProfileRepository
 import com.endolog.core.domain.repository.Tier2Repository
+import com.endolog.core.domain.repository.TrackerRepository
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
@@ -82,6 +84,12 @@ abstract class DataBindingsModule {
   abstract fun bindClinicianExportRepository(
     impl: AndroidClinicianExportRepository,
   ): ClinicianExportRepository
+
+  @Binds
+  @Singleton
+  abstract fun bindTrackerRepository(
+    impl: RoomTrackerRepository,
+  ): TrackerRepository
 }
 
 @Module

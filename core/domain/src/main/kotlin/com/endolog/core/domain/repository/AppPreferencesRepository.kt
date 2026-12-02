@@ -15,4 +15,6 @@ interface AppPreferencesRepository {
   suspend fun recordBackgroundTimestamp(timestampMillis: Long?)
 
   suspend fun setLastBackupDateIso(dateIso: String?)
+
+  suspend fun setShowTrackerNotificationDetails(showDetails: Boolean)
 }

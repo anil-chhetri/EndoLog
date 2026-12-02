@@ -15,6 +15,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.MedicalServices
+import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.Storage
 import androidx.compose.material.icons.outlined.Tune
@@ -58,6 +59,8 @@ fun SettingsScreen(
   onOpenOnboarding: () -> Unit,
   onOpenDataBackup: () -> Unit,
   onOpenDbDiagnostics: () -> Unit,
+  showTrackerNotificationDetails: Boolean = true,
+  onToggleShowTrackerNotificationDetails: (Boolean) -> Unit = {},
   modifier: Modifier = Modifier,
 ) {
   val spacing = LocalEndoLogSpacing.current
@@ -143,6 +146,40 @@ fun SettingsScreen(
               style = MaterialTheme.typography.bodySmall,
               color = MaterialTheme.colorScheme.error,
               modifier = Modifier.testTag("settings_lock_message"),
+            )
+          }
+        }
+      }
+
+      item(key = "settings_tracker_notification_privacy") {
+        EndoLogCard {
+          Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+          ) {
+            EndoLogIconBadge(icon = Icons.Outlined.NotificationsActive)
+            androidx.compose.foundation.layout.Column(
+              modifier = Modifier.weight(1f),
+              verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+              Text(
+                text = stringResource(R.string.settings_tracker_notif_details_title),
+                style = MaterialTheme.typography.titleMedium,
+              )
+              Text(
+                text = stringResource(R.string.settings_tracker_notif_details_subtitle),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+              )
+            }
+            Switch(
+              checked = showTrackerNotificationDetails,
+              onCheckedChange = onToggleShowTrackerNotificationDetails,
+              modifier =
+                Modifier
+                  .minimumInteractiveComponentSize()
+                  .testTag("settings_tracker_notif_details_switch"),
             )
           }
         }

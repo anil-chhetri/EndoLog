@@ -366,4 +366,43 @@
     <string name="help_filter_insights_export">Insights &amp; Export</string>
     <string name="help_questions_section_title">Check-In Questions Explained</string>
     <string name="help_questions_section_subtitle">Tap any section below to see what each question measures and when it appears.</string>
+
+    <!-- Trackers & Scheduled Reminders (ISSUE-004) -->
+    <string name="tracker_section_title">Daily Trackers</string>
+    <string name="tracker_section_subtitle_home">Tap a row to mark Taken, or open the menu to switch states.</string>
+    <string name="tracker_section_subtitle_checkin">Scheduled items for this date — tap a row to mark Taken or choose a status.</string>
+    <string name="tracker_count_taken_format">%1$d / %2$d taken</string>
+    <string name="tracker_add_button">+ Add tracker</string>
+    <string name="tracker_manage_button">Manage all (%1$d)</string>
+    <string name="tracker_empty_home">No trackers scheduled for today yet. Add recurring items like Vitamin B at 8:00 PM with exact reminders.</string>
+    <string name="tracker_empty_checkin">No trackers scheduled for this date.</string>
+    <string name="tracker_status_taken">Taken</string>
+    <string name="tracker_status_not_taken">Not Taken</string>
+    <string name="tracker_status_blank">Blank</string>
+    <string name="tracker_status_menu_cd">Change status for %1$s</string>
+    <string name="tracker_tap_to_mark_taken_cd">Mark %1$s as Taken</string>
+    <string name="tracker_edit_cd">Edit %1$s</string>
+    <string name="tracker_daily_label">Every day</string>
+    <string name="tracker_editor_add_title">Add Tracker</string>
+    <string name="tracker_editor_edit_title">Edit Tracker</string>
+    <string name="tracker_editor_name_label">Tracker name</string>
+    <string name="tracker_editor_name_hint">e.g. Vitamin B</string>
+    <string name="tracker_editor_time_label">Reminder time</string>
+    <string name="tracker_editor_days_label">Repeat on days</string>
+    <string name="tracker_editor_days_daily_shortcut">Select all (Daily)</string>
+    <string name="tracker_editor_reminder_toggle">Scheduled reminder notification</string>
+    <string name="tracker_editor_details_toggle">Show tracker name &amp; time in notification</string>
+    <string name="tracker_editor_details_helper">Off shows neutral copy (&quot;EndoLog: Scheduled reminder&quot;) on lock screens.</string>
+    <string name="tracker_editor_save_button">Save Tracker</string>
+    <string name="tracker_editor_delete_button">Delete</string>
+    <string name="tracker_manage_dialog_title">Manage Trackers</string>
+    <string name="tracker_manage_paused_badge">Paused</string>
+    <string name="tracker_manage_close">Done</string>
+    <string name="tracker_perm_notif_missing">Notification permission is off — allow notifications so tracker reminders can alert you.</string>
+    <string name="tracker_perm_notif_action">Allow Notifications</string>
+    <string name="tracker_perm_exact_missing">Exact alarms are restricted — reminders use battery-friendly fallback timing. Allow exact alarms for exact minute delivery.</string>
+    <string name="tracker_perm_exact_action">Allow Exact Alarms</string>
+    <string name="settings_tracker_notifications_title">Tracker Reminder Privacy</string>
+    <string name="settings_tracker_notif_details_title">Show tracker details in notifications</string>
+    <string name="settings_tracker_notif_details_subtitle">On shows tracker name and scheduled time (default). Off uses neutral text on lock screens.</string>
 </resources>

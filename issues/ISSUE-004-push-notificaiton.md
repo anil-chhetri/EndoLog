@@ -1,7 +1,7 @@
 # ISSUE-004 — Home Screen Tracker Section, Scheduled Reminders & Check-In Tracker Logging
 
 * **Severity:** P1 (Core Feature / Daily Adherence & Check-In Tracking)
-* **Status:** Open — Ready for Implementation
+* **Status:** Implemented & Verified
 * **Owner:** Android Eng
 
 ## Context
@@ -70,7 +70,31 @@ Users currently have no way to configure recurring medications or habits (such a
 
 ## Acceptance Criteria
 
-* [ ] **Home Screen Tracker Section:** Users can view today's trackers on the Home screen and add multiple trackers with custom names, times (e.g., 8:00 PM), and daily or specific days-of-week recurrence.
-* [ ] **Exact Notifications & Fallback:** Notifications fire at each tracker's scheduled time on selected days using exact alarms when permitted, with automatic fallback scheduling if exact alarm permission is unavailable, and survive device reboot.
-* [ ] **Check-In Three-State UI:** Each tracker item in the Check-In view clearly distinguishes **Blank**, **Taken**, and **Not Taken** states and lets the user set or edit any of the three.
-* [ ] **Historical Date Isolation:** Opening an older date in the Check-In view without saved logs renders tracker items as **Blank** (not carried over from today), and logging/editing updates only the selected date.
+* [x] **Home Screen Tracker Section:** Users can view today's trackers on the Home screen and add multiple trackers with custom names, times (e.g., 8:00 PM), and daily or specific days-of-week recurrence.
+* [x] **Exact Notifications & Fallback:** Notifications fire at each tracker's scheduled time on selected days using exact alarms when permitted, with automatic fallback scheduling if exact alarm permission is unavailable, and survive device reboot.
+* [x] **Check-In Three-State UI:** Each tracker item in the Check-In view clearly distinguishes **Blank**, **Taken**, and **Not Taken** states and lets the user set or edit any of the three.
+* [x] **Historical Date Isolation:** Opening an older date in the Check-In view without saved logs renders tracker items as **Blank** (not carried over from today), and logging/editing updates only the selected date.
+
+---
+
+## Implementation Plan (Approved & Implemented)
+
+### Clarified Product Decisions
+1. **Notification Privacy (User Choice, Full Details by Default):** Reminder notifications show tracker details (tracker name and scheduled time) by default. Users can opt into neutral/private copy (`"EndoLog: Scheduled reminder"`) per tracker or via notification settings.
+2. **Notification Tap Destination:** Tapping any tracker reminder notification routes directly to the **Check-In** screen for **today's date** (respecting Biometric Lock first if enabled, then completing navigation after unlock).
+3. **Three-State Dropdown + Tap-to-Take & Default Behavior:**
+   * Each tracker row provides a **status dropdown** (`Taken`, `Not Taken`, `Blank`) for explicit selection, while **tapping the tracker row** immediately selects **`Taken`**.
+   * **Today (`selectedDate == today`)**: Trackers with no recorded entry yet default to **`Not Taken`**.
+   * **Historical / Past Dates (`selectedDate < today`)**: Trackers with no recorded entry render in the **`Blank`** state so unlogged past days are never pre-filled or falsely marked missed, while still supporting backdated edits across all three states.
+
+### UI & UX Architecture (`UI_UX_CRITERIA.md`)
+* **Home Screen Tracker Section:** Place a dedicated `EndoLogCard` (`Trackers`) below the Today hero card with `EndoLogSectionHeader`, `EndoLogIconBadge`, tabular completion counter (`X / Y taken`), `+ Add tracker` action, quick tap-to-take rows with trailing 3-state dropdown, and an edit/manage flow.
+* **Tracker Editor Dialog / Sheet:** Supports tracker title, `LocalTime` picker with `TabularNumberStyle`, `FlowRow` multi-select day chips (`Mon`–`Sun`, defaulting to Daily), reminder toggle, notification privacy toggle (full details ON by default), and non-blocking inline prompts for `POST_NOTIFICATIONS` / `SCHEDULE_EXACT_ALARM`.
+* **Check-In Screen Integration:** Surface a `Trackers` `EndoLogCard` under both `All` (default) and `Quick Log` filters showing trackers scheduled for `selectedDate` plus any deactivated tracker that already has a saved log on `selectedDate`.
+* **Visual & Accessibility Standards:** Use `MaterialTheme.colorScheme` and `LocalEndoLogColors.current` (Warm Paper Light + Low-Glare Flare Mode with `0.dp` tonal elevation and zero `#FFFFFF`), `Outfit` headings + `Plus Jakarta Sans` body + `tnum` numerals, `48.dp` minimum touch targets, `LocalReducedMotion.current` checks, zero-guilt copy, `AdaptiveScreenContainer`, and stable `snake_case` `testTag`s.
+
+### Data, Domain & Scheduling Architecture
+* **Encrypted Room Persistence (`v2 -> v3`):** Add `TrackerItemEntity` (`tracker_items`) and `TrackerLogEntity` (`tracker_logs` with unique index on `(trackerId, date)`) via `MIGRATION_2_3`, backed by `TrackerRepository` and integrated into encrypted backup/restore, GDPR export, diagnostics, and permanent delete.
+* **Domain & ViewModel State:** Add `TrackerItem`, `TrackerLog`, `TrackerStatus` (`BLANK`, `TAKEN`, `NOT_TAKEN`), and use cases for creating/updating/toggling trackers and setting per-date logs; integrate into `MainViewModel` (Home) and `CheckInViewModel` (Check-In `selectedDate` isolation).
+* **Exact Alarm Scheduler & Receivers:** Implement `TrackerReminderScheduler` using unique `PendingIntent` request codes per `(trackerId, dayOfWeek)`, scheduling via `AlarmManager.setExactAndAllowWhileIdle` when `canScheduleExactAlarms()` is true and falling back to `setAndAllowWhileIdle` otherwise. Self-reschedule the next weekly occurrence when fired and reschedule all active trackers on `BOOT_COMPLETED`, `MY_PACKAGE_REPLACED`, `TIME_SET`, and `TIMEZONE_CHANGED`.
+* **Verification Plan:** Compile with `compile_applet` and run `gradle :app:testDebugUnitTest` (plus Room migration tests in `:core:data`) covering `MIGRATION_2_3`, today vs. historical date isolation, dropdown + tap-to-take interactions, multi-tracker alarm slot uniqueness, exact/fallback scheduling, reboot rescheduling, notification deep-linking, and `1.3f` font-scale / `w840dp` adaptive layout checks.

@@ -170,3 +170,9 @@ enum class LifeEventType {
   ILLNESS,
   OTHER,
 }
+
+enum class TrackerStatus {
+  BLANK,
+  TAKEN,
+  NOT_TAKEN,
+}

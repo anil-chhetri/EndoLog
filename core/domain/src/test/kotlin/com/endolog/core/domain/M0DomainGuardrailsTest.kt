@@ -86,5 +86,9 @@ class M0DomainGuardrailsTest {
     override suspend fun setLastBackupDateIso(dateIso: String?) {
       state.value = state.value.copy(lastBackupDateIso = dateIso)
     }
+
+    override suspend fun setShowTrackerNotificationDetails(showDetails: Boolean) {
+      state.value = state.value.copy(showTrackerNotificationDetails = showDetails)
+    }
   }
 }

@@ -11,6 +11,7 @@ data class AppPreferences(
   val biometricLockTimeoutSeconds: Long = DEFAULT_LOCK_TIMEOUT_SECONDS,
   val lastBackgroundedAtMillis: Long? = null,
   val lastBackupDateIso: String? = null,
+  val showTrackerNotificationDetails: Boolean = true,
 ) {
   companion object {
     const val DEFAULT_LOCK_TIMEOUT_SECONDS = 60L

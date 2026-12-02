@@ -78,6 +78,7 @@ import com.example.navigation.InsightsRoute
 import com.example.navigation.OnboardingRoute
 import com.example.navigation.SettingsRoute
 import com.example.navigation.TimelineRoute
+import com.example.notifications.TrackerReminderConstants
 import com.example.security.BiometricCapability
 import com.example.security.BiometricLockHelper
 import com.example.BuildConfig
@@ -139,6 +140,8 @@ private val topLevelDestinations =
 @Composable
 fun EndoLogApp(
   widthSizeClass: WindowWidthSizeClass,
+  pendingNotificationDestination: String? = null,
+  onConsumeNotificationDestination: () -> Unit = {},
   viewModel: MainViewModel = hiltViewModel(),
 ) {
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -186,6 +189,7 @@ fun EndoLogApp(
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = backStackEntry?.destination
+    var pendingCheckInTargetDateToken by rememberSaveable { mutableStateOf<String?>(null) }
 
     LaunchedEffect(loadedState, hasCompletedOnboarding) {
       if (loadedState != null && !hasCompletedOnboarding &&
@@ -197,6 +201,18 @@ fun EndoLogApp(
           }
           launchSingleTop = true
         }
+      }
+    }
+
+    LaunchedEffect(loadedState, hasCompletedOnboarding, isLocked, pendingNotificationDestination) {
+      if (loadedState != null &&
+        hasCompletedOnboarding &&
+        !isLocked &&
+        pendingNotificationDestination == TrackerReminderConstants.NAV_DESTINATION_CHECKIN_TODAY
+      ) {
+        pendingCheckInTargetDateToken = "TODAY"
+        navigateToTopLevel(navController, CheckInRoute)
+        onConsumeNotificationDestination()
       }
     }
 
@@ -330,8 +346,6 @@ fun EndoLogApp(
         }
 
         Box(modifier = Modifier.weight(1f).fillMaxSize()) {
-          var pendingCheckInTargetDateToken by rememberSaveable { mutableStateOf<String?>(null) }
-
           EndoLogNavHost(
             navController = navController,
             pendingCheckInTargetDateToken = pendingCheckInTargetDateToken,
@@ -342,6 +356,8 @@ fun EndoLogApp(
             isFlareModeEnabled = isFlareMode,
             shouldSuggestFlareMode = loadedState?.shouldSuggestFlareMode ?: false,
             isBiometricLockEnabled = loadedState?.isBiometricLockEnabled ?: false,
+            showTrackerNotificationDetails =
+              loadedState?.preferences?.showTrackerNotificationDetails ?: true,
             lockStatusMessage = loadedState?.lockStatusMessage,
             profile = loadedState?.profile,
             visibilityState = loadedState?.visibilityState,
@@ -447,6 +463,7 @@ private fun EndoLogNavHost(
   isFlareModeEnabled: Boolean,
   shouldSuggestFlareMode: Boolean,
   isBiometricLockEnabled: Boolean,
+  showTrackerNotificationDetails: Boolean,
   lockStatusMessage: String?,
   profile: Profile?,
   visibilityState: VisibilityState?,
@@ -492,6 +509,8 @@ private fun EndoLogNavHost(
     }
 
     composable<HomeRoute> {
+      val trackerViewModel: HomeTrackerViewModel = hiltViewModel()
+      val trackerState by trackerViewModel.uiState.collectAsStateWithLifecycle()
       HomeScreen(
         isFlareModeEnabled = isFlareModeEnabled,
         shouldSuggestFlareMode = shouldSuggestFlareMode,
@@ -513,6 +532,14 @@ private fun EndoLogNavHost(
         onSaveTopQuestion = onSaveTopQuestion,
         onClearTopQuestion = onClearTopQuestion,
         onClearTopQuestionError = onClearTopQuestionError,
+        trackerState = trackerState,
+        onTapMarkTrackerTaken = trackerViewModel::markTrackerTaken,
+        onSetTrackerStatus = trackerViewModel::setTrackerStatus,
+        onSaveTracker = trackerViewModel::saveTracker,
+        onToggleTrackerActive = trackerViewModel::toggleTrackerActive,
+        onDeleteTracker = trackerViewModel::deleteTracker,
+        onClearTrackerValidationError = trackerViewModel::clearEditorValidationError,
+        onRefreshTrackerPermissions = trackerViewModel::refreshPermissionStatusAndReschedule,
       )
     }
 
@@ -580,6 +607,8 @@ private fun EndoLogNavHost(
         onSelectToday = checkInViewModel::selectToday,
         onOpenCalendar = { navController.navigate(CheckInCalendarRoute) },
         onSaveCheckIn = checkInViewModel::saveCheckInExplicitly,
+        onTapMarkTrackerTaken = checkInViewModel::markTrackerTaken,
+        onSetTrackerStatus = checkInViewModel::setTrackerStatus,
         onBackHome = { navigateToTopLevel(navController, HomeRoute) },
       )
     }
@@ -705,6 +734,7 @@ private fun EndoLogNavHost(
     }
 
     composable<SettingsRoute> {
+      val trackerViewModel: HomeTrackerViewModel = hiltViewModel()
       SettingsScreen(
         isFlareModeEnabled = isFlareModeEnabled,
         isBiometricLockEnabled = isBiometricLockEnabled,
@@ -719,6 +749,8 @@ private fun EndoLogNavHost(
         onOpenOnboarding = { navController.navigate(OnboardingRoute) },
         onOpenDataBackup = { navController.navigate(DataBackupRoute) },
         onOpenDbDiagnostics = { navController.navigate(DbDiagnosticsRoute) },
+        showTrackerNotificationDetails = showTrackerNotificationDetails,
+        onToggleShowTrackerNotificationDetails = trackerViewModel::setShowTrackerNotificationDetails,
       )
     }
 

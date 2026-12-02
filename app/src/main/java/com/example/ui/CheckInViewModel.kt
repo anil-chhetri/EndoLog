@@ -19,6 +19,8 @@ import com.endolog.core.domain.model.CustomQuestion
 import com.endolog.core.domain.model.FunctionImpact
 import com.endolog.core.domain.model.LifeEventType
 import com.endolog.core.domain.model.PainPattern
+import com.endolog.core.domain.model.TrackerDayEntry
+import com.endolog.core.domain.model.TrackerStatus
 import com.endolog.core.domain.model.TranscriptStatus
 import com.endolog.core.domain.model.VoiceNote
 import com.endolog.core.domain.redflag.RedFlagAssessment
@@ -47,6 +49,7 @@ import com.endolog.core.domain.usecase.ObserveAppPreferencesUseCase
 import com.endolog.core.domain.usecase.ObserveCheckInByDateUseCase
 import com.endolog.core.domain.usecase.ObserveCustomAnswersUseCase
 import com.endolog.core.domain.usecase.ObserveMostRecentCheckInUseCase
+import com.endolog.core.domain.usecase.ObserveTrackersForDateUseCase
 import com.endolog.core.domain.usecase.ObserveVisibilityStateUseCase
 import com.endolog.core.domain.usecase.ObserveVoiceNotesUseCase
 import com.endolog.core.domain.usecase.SameAsYesterdayOutcome
@@ -57,6 +60,7 @@ import com.endolog.core.domain.usecase.SaveLifeEventUseCase
 import com.endolog.core.domain.usecase.SaveVoiceNoteUseCase
 import com.endolog.core.domain.usecase.SetFlareModeUseCase
 import com.endolog.core.domain.usecase.SetTopQuestionUseCase
+import com.endolog.core.domain.usecase.SetTrackerStatusForDateUseCase
 import com.endolog.core.domain.usecase.StartFlareBadDayCheckInUseCase
 import com.example.audio.OnDeviceSpeechTranscriber
 import com.example.audio.VoiceAudioPlayer
@@ -134,6 +138,7 @@ data class CheckInUiState(
   val explicitSaveBannerMessage: String? = null,
   val lastExplicitSaveTimeLabel: String? = null,
   val hasUnsavedChangesSinceExplicitSave: Boolean = false,
+  val trackersForSelectedDate: List<TrackerDayEntry> = emptyList(),
 )
 
 private data class LocalCheckInState(
@@ -178,6 +183,7 @@ private data class ObservedTier2Bundle(
   val voiceNotes: List<VoiceNote>,
   val customQuestions: List<CustomQuestion>,
   val customAnswers: List<CustomAnswer>,
+  val trackersForSelectedDate: List<TrackerDayEntry>,
 )
 
 private data class AudioRuntimeBundle(
@@ -205,6 +211,8 @@ class CheckInViewModel @Inject constructor(
   private val saveCustomAnswerUseCase: SaveCustomAnswerUseCase,
   private val setTopQuestionUseCase: SetTopQuestionUseCase,
   private val saveLifeEventUseCase: SaveLifeEventUseCase,
+  private val observeTrackersForDateUseCase: ObserveTrackersForDateUseCase,
+  private val setTrackerStatusForDateUseCase: SetTrackerStatusForDateUseCase,
   private val encryptedAudioStorage: EncryptedAudioStorage,
   private val voiceAudioRecorder: VoiceAudioRecorder,
   private val voiceAudioPlayer: VoiceAudioPlayer,
@@ -299,16 +307,23 @@ class CheckInViewModel @Inject constructor(
       if (entry == null) flowOf(emptyList()) else observeCustomAnswersUseCase(entry.id)
     }
 
+  private val observedTrackersFlow =
+    selectedDateState.flatMapLatest { date ->
+      observeTrackersForDateUseCase(date)
+    }
+
   private val observedTier2Bundle =
     combine(
       observedVoiceNotesFlow,
       observeActiveCustomQuestionsUseCase(),
       observedCustomAnswersFlow,
-    ) { voiceNotes, customQuestions, customAnswers ->
+      observedTrackersFlow,
+    ) { voiceNotes, customQuestions, customAnswers, trackers ->
       ObservedTier2Bundle(
         voiceNotes = voiceNotes,
         customQuestions = customQuestions,
         customAnswers = customAnswers,
+        trackersForSelectedDate = trackers,
       )
     }
 
@@ -423,6 +438,7 @@ class CheckInViewModel @Inject constructor(
         explicitSaveBannerMessage = local.explicitSaveBannerMessage,
         lastExplicitSaveTimeLabel = local.lastExplicitSaveTimeLabel,
         hasUnsavedChangesSinceExplicitSave = local.hasUnsavedChangesSinceExplicitSave,
+        trackersForSelectedDate = tier2.trackersForSelectedDate.filter { it.date == selectedDate },
       )
     }.stateIn(
       scope = viewModelScope,
@@ -1285,6 +1301,26 @@ class CheckInViewModel @Inject constructor(
   fun clearLifeEventFeedback() {
     localState.update {
       it.copy(lifeEventValidationError = null, lifeEventBannerMessage = null)
+    }
+  }
+
+  // ---- ISSUE-004 Three-State Tracker Logging per Selected Date ----
+
+  fun markTrackerTaken(trackerId: String) {
+    setTrackerStatus(trackerId = trackerId, status = TrackerStatus.TAKEN)
+  }
+
+  fun setTrackerStatus(
+    trackerId: String,
+    status: TrackerStatus,
+  ) {
+    val targetDate = selectedDateState.value
+    viewModelScope.launch {
+      setTrackerStatusForDateUseCase(
+        trackerId = trackerId,
+        date = targetDate,
+        status = status,
+      )
     }
   }
 

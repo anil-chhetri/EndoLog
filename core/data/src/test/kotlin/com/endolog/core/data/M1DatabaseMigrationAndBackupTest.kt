@@ -139,6 +139,60 @@ class M1DatabaseMigrationAndBackupTest {
   }
 
   @Test
+  fun migration2To3_createsTrackerTablesAndPreservesExistingData() {
+    val dbName = "migration_test_v2_v3"
+    migrationTestHelper.createDatabase(dbName, 2).apply {
+      execSQL(
+        """
+        INSERT INTO profiles (
+          id, onboardingStateKey, menstruationState, fertilityStatus,
+          onHrt, suppressionTherapy, topGoalsJson, preferredEmergencyRegionCode,
+          createdAt, updatedAt
+        ) VALUES (
+          'primary_profile', 'STANDARD_CYCLIC', 'CYCLIC', 'PREVENTING',
+          0, 0, '["Track pain"]', 'GB', '2026-11-01T08:00:00', '2026-11-01T08:00:00'
+        )
+        """.trimIndent(),
+      )
+      close()
+    }
+
+    val migrated =
+      migrationTestHelper.runMigrationsAndValidate(
+        dbName,
+        3,
+        true,
+        EndoLogMigrations.MIGRATION_2_3,
+      )
+    migrated.execSQL(
+      """
+      INSERT INTO tracker_items (
+        id, title, scheduledTime, daysOfWeek, reminderEnabled,
+        showDetailsInNotification, isActive, createdAt, updatedAt
+      ) VALUES (
+        't-1', 'Vitamin B', '20:00:00', 'MONDAY,TUESDAY', 1, 1, 1,
+        '2026-11-30T08:00:00', '2026-11-30T08:00:00'
+      )
+      """.trimIndent(),
+    )
+    migrated.execSQL(
+      """
+      INSERT INTO tracker_logs (
+        id, trackerId, date, status, updatedAt
+      ) VALUES (
+        'tl-1', 't-1', '2026-11-30', 'TAKEN', '2026-11-30T20:05:00'
+      )
+      """.trimIndent(),
+    )
+    val cursor = migrated.query("SELECT trackerId, status FROM tracker_logs WHERE date = '2026-11-30'")
+    assertTrue(cursor.moveToFirst())
+    assertEquals("t-1", cursor.getString(0))
+    assertEquals("TAKEN", cursor.getString(1))
+    cursor.close()
+    migrated.close()
+  }
+
+  @Test
   fun all16EntitiesCrud_fertilityChangePreservesTreatments_backupRestoreAndDeleteWorkEndToEnd() = runTest {
     val context = ApplicationProvider.getApplicationContext<Context>()
     val tempDir = Files.createTempDirectory("endolog_m1_full_test").toFile()

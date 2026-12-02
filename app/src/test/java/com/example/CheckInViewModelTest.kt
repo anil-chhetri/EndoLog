@@ -12,6 +12,9 @@ import com.endolog.core.domain.model.FunctionImpact
 import com.endolog.core.domain.model.LifeEventType
 import com.endolog.core.domain.model.OnboardingStatePreset
 import com.endolog.core.domain.model.Profile
+import com.endolog.core.domain.model.TrackerItem
+import com.endolog.core.domain.model.TrackerLog
+import com.endolog.core.domain.model.TrackerStatus
 import com.endolog.core.domain.model.Treatment
 import com.endolog.core.data.security.EncryptedAudioStorage
 import com.endolog.core.domain.model.CustomAnswerType
@@ -21,6 +24,7 @@ import com.endolog.core.domain.redflag.RedFlagEvaluator
 import com.endolog.core.domain.repository.AppPreferencesRepository
 import com.endolog.core.domain.repository.ClinicalDataRepository
 import com.endolog.core.domain.repository.ProfileRepository
+import com.endolog.core.domain.repository.TrackerRepository
 import com.endolog.core.domain.state.StateResolver
 import com.endolog.core.domain.tier2.RotatingPromptProvider
 import com.endolog.core.domain.tier2.VoiceTranscriptResult
@@ -37,6 +41,7 @@ import com.endolog.core.domain.usecase.ObserveAppPreferencesUseCase
 import com.endolog.core.domain.usecase.ObserveCheckInByDateUseCase
 import com.endolog.core.domain.usecase.ObserveCustomAnswersUseCase
 import com.endolog.core.domain.usecase.ObserveMostRecentCheckInUseCase
+import com.endolog.core.domain.usecase.ObserveTrackersForDateUseCase
 import com.endolog.core.domain.usecase.ObserveVisibilityStateUseCase
 import com.endolog.core.domain.usecase.ObserveVoiceNotesUseCase
 import com.endolog.core.domain.usecase.SaveCheckInAndEvaluateRedFlagsUseCase
@@ -45,15 +50,18 @@ import com.endolog.core.domain.usecase.SaveLifeEventUseCase
 import com.endolog.core.domain.usecase.SaveVoiceNoteUseCase
 import com.endolog.core.domain.usecase.SetFlareModeUseCase
 import com.endolog.core.domain.usecase.SetTopQuestionUseCase
+import com.endolog.core.domain.usecase.SetTrackerStatusForDateUseCase
 import com.endolog.core.domain.usecase.StartFlareBadDayCheckInUseCase
 import com.example.audio.RecordedAudio
 import com.example.ui.CheckInViewModel
 import com.example.ui.Tier1BSection
 import java.io.File
 import java.time.Clock
+import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.LocalTime
 import java.time.YearMonth
 import java.time.ZoneOffset
 import kotlinx.coroutines.CoroutineDispatcher
@@ -110,6 +118,7 @@ class CheckInViewModelTest {
     profileRepo: FakeProfileRepo,
     tier2Repo: FakeTier2Repository = FakeTier2Repository(fixedClock),
     longitudinalRepo: FakeLongitudinalRepository = FakeLongitudinalRepository(fixedClock),
+    trackerRepo: FakeTrackerRepo = FakeTrackerRepo(),
     audioStorage: EncryptedAudioStorage =
       EncryptedAudioStorage(
         audioDirectoryProvider = { tempFolder.root },
@@ -145,6 +154,8 @@ class CheckInViewModelTest {
       saveCustomAnswerUseCase = SaveCustomAnswerUseCase(tier2Repo),
       setTopQuestionUseCase = SetTopQuestionUseCase(tier2Repo),
       saveLifeEventUseCase = SaveLifeEventUseCase(longitudinalRepo),
+      observeTrackersForDateUseCase = ObserveTrackersForDateUseCase(trackerRepo, fixedClock),
+      setTrackerStatusForDateUseCase = SetTrackerStatusForDateUseCase(trackerRepo, fixedClock),
       encryptedAudioStorage = audioStorage,
       voiceAudioRecorder = recorder,
       voiceAudioPlayer = player,
@@ -641,6 +652,63 @@ class CheckInViewModelTest {
     collectJob.cancel()
   }
 
+  @Test
+  fun trackerThreeState_todayDefaultsNotTaken_pastDatesDefaultBlank_andEditsAreDateIsolated() = runTest {
+    val trackerRepo = FakeTrackerRepo()
+    trackerRepo.upsertTracker(
+      TrackerItem(
+        id = "vit-b",
+        title = "Vitamin B",
+        scheduledTime = LocalTime.of(20, 0),
+        daysOfWeek = DayOfWeek.entries.toSet(),
+        createdAt = now.minusDays(10),
+        updatedAt = now.minusDays(10),
+      ),
+    )
+    val vm =
+      createViewModel(
+        clinicalRepo = FakeClinicalRepo(),
+        prefsRepo = FakePrefsRepo(),
+        profileRepo = FakeProfileRepo(OnboardingStatePreset.STANDARD_CYCLIC),
+        trackerRepo = trackerRepo,
+      )
+    val collectJob = launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect() }
+    advanceUntilIdle()
+
+    // Today defaults to NOT_TAKEN
+    val todayEntry = vm.uiState.value.trackersForSelectedDate.single()
+    assertEquals(TrackerStatus.NOT_TAKEN, todayEntry.status)
+
+    // Tapping row marks TAKEN on today only
+    vm.markTrackerTaken("vit-b")
+    advanceUntilIdle()
+    assertEquals(TrackerStatus.TAKEN, vm.uiState.value.trackersForSelectedDate.single().status)
+
+    // Older date without logs renders BLANK (not carried over from today)
+    val fiveDaysAgo = today.minusDays(5)
+    vm.selectDate(fiveDaysAgo)
+    advanceUntilIdle()
+    val pastEntry = vm.uiState.value.trackersForSelectedDate.single()
+    assertEquals(fiveDaysAgo, pastEntry.date)
+    assertEquals(TrackerStatus.BLANK, pastEntry.status)
+
+    // Backdated edit to NOT_TAKEN or TAKEN persists strictly to fiveDaysAgo
+    vm.setTrackerStatus("vit-b", TrackerStatus.NOT_TAKEN)
+    advanceUntilIdle()
+    assertEquals(TrackerStatus.NOT_TAKEN, vm.uiState.value.trackersForSelectedDate.single().status)
+
+    // Another unlogged date remains BLANK; today stays TAKEN
+    vm.selectDate(today.minusDays(6))
+    advanceUntilIdle()
+    assertEquals(TrackerStatus.BLANK, vm.uiState.value.trackersForSelectedDate.single().status)
+
+    vm.selectToday()
+    advanceUntilIdle()
+    assertEquals(TrackerStatus.TAKEN, vm.uiState.value.trackersForSelectedDate.single().status)
+
+    collectJob.cancel()
+  }
+
   private class FakePrefsRepo : AppPreferencesRepository {
     private val state = MutableStateFlow(AppPreferences(hasCompletedOnboarding = true))
     override val preferences: Flow<AppPreferences> = state
@@ -659,6 +727,9 @@ class CheckInViewModelTest {
 
     override suspend fun recordBackgroundTimestamp(timestampMillis: Long?) = Unit
     override suspend fun setLastBackupDateIso(dateIso: String?) = Unit
+    override suspend fun setShowTrackerNotificationDetails(showDetails: Boolean) {
+      state.value = state.value.copy(showTrackerNotificationDetails = showDetails)
+    }
   }
 
   private class FakeProfileRepo(preset: OnboardingStatePreset) : ProfileRepository {
@@ -719,5 +790,56 @@ class CheckInViewModelTest {
     }
 
     override suspend fun insertSampleVerificationFixture(): Int = 0
+  }
+
+  private class FakeTrackerRepo : TrackerRepository {
+    private val trackers = MutableStateFlow<List<TrackerItem>>(emptyList())
+    private val logs = MutableStateFlow<List<TrackerLog>>(emptyList())
+
+    override fun observeAllTrackers(): Flow<List<TrackerItem>> = trackers
+
+    override fun observeActiveTrackers(): Flow<List<TrackerItem>> =
+      trackers.map { list -> list.filter { it.isActive } }
+
+    override suspend fun getActiveTrackers(): List<TrackerItem> = trackers.value.filter { it.isActive }
+
+    override suspend fun getTrackerById(id: String): TrackerItem? = trackers.value.firstOrNull { it.id == id }
+
+    override suspend fun upsertTracker(tracker: TrackerItem) {
+      trackers.value = trackers.value.filterNot { it.id == tracker.id } + tracker
+    }
+
+    override suspend fun setTrackerActive(trackerId: String, isActive: Boolean, updatedAt: LocalDateTime) {
+      trackers.value =
+        trackers.value.map {
+          if (it.id == trackerId) it.copy(isActive = isActive, updatedAt = updatedAt) else it
+        }
+    }
+
+    override suspend fun deleteTracker(trackerId: String) {
+      trackers.value = trackers.value.filterNot { it.id == trackerId }
+      logs.value = logs.value.filterNot { it.trackerId == trackerId }
+    }
+
+    override fun observeLogsByDate(date: LocalDate): Flow<List<TrackerLog>> =
+      logs.map { list -> list.filter { it.date == date } }
+
+    override suspend fun setTrackerStatusForDate(
+      trackerId: String,
+      date: LocalDate,
+      status: TrackerStatus,
+      updatedAt: LocalDateTime,
+    ) {
+      val existing = logs.value.firstOrNull { it.trackerId == trackerId && it.date == date }
+      val next =
+        TrackerLog(
+          id = existing?.id ?: "${trackerId}_$date",
+          trackerId = trackerId,
+          date = date,
+          status = status,
+          updatedAt = updatedAt,
+        )
+      logs.value = logs.value.filterNot { it.trackerId == trackerId && it.date == date } + next
+    }
   }
 }

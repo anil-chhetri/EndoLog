@@ -239,6 +239,8 @@ class SafBackupAndExportRepository @Inject constructor(
           "Custom answers: ${archive.customAnswers.size}",
           "Life events: ${archive.lifeEvents.size}",
           "Top questions: ${archive.topQuestions.size}",
+          "Trackers: ${archive.trackerItems.size}",
+          "Tracker logs: ${archive.trackerLogs.size}",
         )
       summaryLines.forEach { line ->
         canvas.drawText(line, 40f, y, bodyPaint)
@@ -305,6 +307,8 @@ class SafBackupAndExportRepository @Inject constructor(
       customAnswers = db.customAnswerDao().getAll().map { it.toBackupRecord() },
       lifeEvents = db.lifeEventDao().getAll().map { it.toBackupRecord() },
       topQuestions = db.topQuestionDao().getAll().map { it.toBackupRecord() },
+      trackerItems = db.trackerItemDao().getAll().map { it.toBackupRecord() },
+      trackerLogs = db.trackerLogDao().getAll().map { it.toBackupRecord() },
     )
   }
 
@@ -312,10 +316,12 @@ class SafBackupAndExportRepository @Inject constructor(
     val db = databaseProvider.getDatabase()
     db.withTransaction {
       // Clear child tables before parents to satisfy foreign keys cleanly
+      db.trackerLogDao().deleteAll()
       db.customAnswerDao().deleteAll()
       db.voiceNoteDao().deleteAll()
       db.treatmentDoseEventDao().deleteAll()
       db.sideEffectEventDao().deleteAll()
+      db.trackerItemDao().deleteAll()
       db.customQuestionDao().deleteAll()
       db.treatmentDao().deleteAll()
       db.checkInDao().deleteAll()
@@ -334,6 +340,7 @@ class SafBackupAndExportRepository @Inject constructor(
       db.checkInDao().upsertAll(archive.checkIns.map { it.toEntity() })
       db.treatmentDao().upsertAll(archive.treatments.map { it.toEntity() })
       db.customQuestionDao().upsertAll(archive.customQuestions.map { it.toEntity() })
+      db.trackerItemDao().upsertAll(archive.trackerItems.map { it.toEntity() })
       db.medicationDoseDao().upsertAll(archive.medicationDoses.map { it.toEntity() })
       db.surgeryDao().upsertAll(archive.surgeries.map { it.toEntity() })
       db.scanReviewDao().upsertAll(archive.scanReviews.map { it.toEntity() })
@@ -346,6 +353,7 @@ class SafBackupAndExportRepository @Inject constructor(
       db.sideEffectEventDao().upsertAll(archive.sideEffectEvents.map { it.toEntity() })
       db.voiceNoteDao().upsertAll(archive.voiceNotes.map { it.toEntity() })
       db.customAnswerDao().upsertAll(archive.customAnswers.map { it.toEntity() })
+      db.trackerLogDao().upsertAll(archive.trackerLogs.map { it.toEntity() })
     }
   }
 
