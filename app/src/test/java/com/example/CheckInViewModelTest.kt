@@ -599,6 +599,48 @@ class CheckInViewModelTest {
     collectJob.cancel()
   }
 
+  @Test
+  fun saveCheckInExplicitly_flushesPendingDraftsAndEmitsAllActivitySavedBanner() = runTest {
+    val clinicalRepo = FakeClinicalRepo()
+    val prefsRepo = FakePrefsRepo()
+    val profileRepo = FakeProfileRepo(OnboardingStatePreset.STANDARD_CYCLIC)
+    val tier2Repo = FakeTier2Repository(fixedClock)
+    val vm = createViewModel(clinicalRepo, prefsRepo, profileRepo, tier2Repo = tier2Repo)
+
+    val collectJob = launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect() }
+    advanceUntilIdle()
+
+    // Pin a custom question first
+    vm.pinCustomQuestion("Did magnesium help?", CustomAnswerType.YES_NO)
+    advanceUntilIdle()
+    val questionId = vm.uiState.value.activeCustomQuestions.single().id
+
+    // Make Tier 1A selections + pending debounced note/custom answer, then tap explicit Save
+    vm.selectOverallPain(4)
+    vm.togglePainLocation("Pelvis")
+    vm.selectFunctionImpact(FunctionImpact.MILD_WORK_AFFECTED)
+    vm.selectGoodDay(true)
+    vm.onFreeTextChanged("Feeling steadier today")
+    vm.saveCustomAnswer(questionId, "Yes")
+    vm.saveCheckInExplicitly()
+    advanceUntilIdle()
+
+    val savedState = vm.uiState.value
+    assertEquals("10:00", savedState.lastExplicitSaveTimeLabel)
+    assertFalse(savedState.hasUnsavedChangesSinceExplicitSave)
+    assertEquals("All activity saved for Today at 10:00.", savedState.explicitSaveBannerMessage)
+    assertEquals("Feeling steadier today", clinicalRepo.getCheckInByDate(today)?.freeTextNote)
+    assertEquals("Yes", savedState.customAnswers[questionId])
+
+    // Editing after explicit save clears the banner and marks pending changes until saved again
+    vm.selectOverallPain(5)
+    advanceUntilIdle()
+    assertNull(vm.uiState.value.explicitSaveBannerMessage)
+    assertTrue(vm.uiState.value.hasUnsavedChangesSinceExplicitSave)
+
+    collectJob.cancel()
+  }
+
   private class FakePrefsRepo : AppPreferencesRepository {
     private val state = MutableStateFlow(AppPreferences(hasCompletedOnboarding = true))
     override val preferences: Flow<AppPreferences> = state

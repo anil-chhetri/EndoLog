@@ -131,6 +131,9 @@ data class CheckInUiState(
   val topQuestionValidationError: String? = null,
   val lifeEventValidationError: String? = null,
   val lifeEventBannerMessage: String? = null,
+  val explicitSaveBannerMessage: String? = null,
+  val lastExplicitSaveTimeLabel: String? = null,
+  val hasUnsavedChangesSinceExplicitSave: Boolean = false,
 )
 
 private data class LocalCheckInState(
@@ -151,6 +154,9 @@ private data class LocalCheckInState(
   val topQuestionValidationError: String? = null,
   val lifeEventValidationError: String? = null,
   val lifeEventBannerMessage: String? = null,
+  val explicitSaveBannerMessage: String? = null,
+  val lastExplicitSaveTimeLabel: String? = null,
+  val hasUnsavedChangesSinceExplicitSave: Boolean = false,
 )
 
 private data class ObservedCalendarBundle(
@@ -414,6 +420,9 @@ class CheckInViewModel @Inject constructor(
         topQuestionValidationError = local.topQuestionValidationError,
         lifeEventValidationError = local.lifeEventValidationError,
         lifeEventBannerMessage = local.lifeEventBannerMessage,
+        explicitSaveBannerMessage = local.explicitSaveBannerMessage,
+        lastExplicitSaveTimeLabel = local.lastExplicitSaveTimeLabel,
+        hasUnsavedChangesSinceExplicitSave = local.hasUnsavedChangesSinceExplicitSave,
       )
     }.stateIn(
       scope = viewModelScope,
@@ -482,6 +491,9 @@ class CheckInViewModel @Inject constructor(
         topQuestionValidationError = null,
         lifeEventValidationError = null,
         lifeEventBannerMessage = null,
+        explicitSaveBannerMessage = null,
+        lastExplicitSaveTimeLabel = null,
+        hasUnsavedChangesSinceExplicitSave = false,
       )
     }
 
@@ -768,6 +780,108 @@ class CheckInViewModel @Inject constructor(
     localState.update { it.copy(feedbackBannerMessage = null) }
   }
 
+  fun saveCheckInExplicitly() {
+    val targetDate = selectedDateState.value
+    val pendingFreeText = localState.value.draftFreeText
+    val pendingCustomAnswers = localState.value.draftCustomAnswers.toMap()
+    val prompt = uiState.value.activePrompt
+    val symptoms = localState.value.redFlagSymptoms
+    val hasVoiceNotes = uiState.value.voiceNotes.isNotEmpty()
+
+    freeTextSaveJob?.cancel()
+    freeTextSaveJob = null
+    customAnswerSaveJobs.values.forEach { it.cancel() }
+    customAnswerSaveJobs.clear()
+
+    viewModelScope.launch {
+      checkInMutationMutex.withLock {
+        val existing =
+          getCheckInByDateUseCase(targetDate)?.also { lastPersistedCheckIns[targetDate] = it }
+            ?: lastPersistedCheckIns[targetDate]
+            ?: uiState.value.selectedCheckIn?.takeIf { it.date == targetDate }
+
+        val hasAnyActivity =
+          existing != null ||
+            !pendingFreeText.isNullOrBlank() ||
+            pendingCustomAnswers.values.any { it.isNotBlank() } ||
+            symptoms.hasAny() ||
+            hasVoiceNotes
+
+        if (!hasAnyActivity) {
+          if (selectedDateState.value == targetDate) {
+            localState.update {
+              it.copy(
+                explicitSaveBannerMessage =
+                  "No activity entered yet — choose any symptom or note above to log.",
+                hasUnsavedChangesSinceExplicitSave = false,
+              )
+            }
+          }
+          return@withLock
+        }
+
+        val base = existing ?: newEmptyDraft(targetDate)
+        val updated =
+          if (pendingFreeText != null) {
+            base.copy(
+              freeTextNote = pendingFreeText.ifBlank { null },
+              rotatingPromptId = base.rotatingPromptId ?: prompt.id,
+              rotatingPromptText = base.rotatingPromptText ?: prompt.text,
+            )
+          } else {
+            base
+          }
+        val now = LocalDateTime.now(clock)
+        val prepared =
+          updated.copy(
+            date = targetDate,
+            isPartial = CheckInPartialEvaluator.isPartial(updated),
+            updatedAt = now,
+          )
+        val outcome = saveCheckInAndEvaluateRedFlagsUseCase(prepared, symptoms)
+        lastPersistedCheckIns[targetDate] = outcome.savedCheckIn
+
+        if (pendingCustomAnswers.isNotEmpty()) {
+          pendingCustomAnswers.forEach { (questionId, answerValue) ->
+            saveCustomAnswerUseCase(
+              questionId = questionId,
+              checkInId = outcome.savedCheckIn.id,
+              date = targetDate,
+              answerValue = answerValue,
+            )
+          }
+        }
+
+        val timeFormatted = now.format(SAVE_TIME_FORMATTER)
+        val dateLabel =
+          if (targetDate == todayDate) {
+            "Today"
+          } else {
+            targetDate.format(SHORT_DATE_FORMATTER)
+          }
+        val confirmation =
+          if (outcome.savedCheckIn.isPartial) {
+            "All entered activity saved for $dateLabel at $timeFormatted (partial — add more anytime)."
+          } else {
+            "All activity saved for $dateLabel at $timeFormatted."
+          }
+
+        if (selectedDateState.value == targetDate) {
+          localState.update {
+            it.copy(
+              draftFreeText = null,
+              draftCustomAnswers = emptyMap(),
+              explicitSaveBannerMessage = confirmation,
+              lastExplicitSaveTimeLabel = timeFormatted,
+              hasUnsavedChangesSinceExplicitSave = false,
+            )
+          }
+          handleSaveOutcome(outcome = outcome, feedbackMessage = null)
+        }
+      }
+    }
+  }
+
   // ---- T12 Voice Notes + On-Device Transcription ----
 
   fun onMicPermissionDenied(permanentlyDenied: Boolean) {
@@ -932,7 +1046,13 @@ class CheckInViewModel @Inject constructor(
     val targetDate = selectedDateState.value
     val prompt = uiState.value.activePrompt
     val symptoms = localState.value.redFlagSymptoms
-    localState.update { it.copy(draftFreeText = newText) }
+    localState.update {
+      it.copy(
+        draftFreeText = newText,
+        explicitSaveBannerMessage = null,
+        hasUnsavedChangesSinceExplicitSave = true,
+      )
+    }
     freeTextSaveJob?.cancel()
     freeTextSaveJob =
       viewModelScope.launch {
@@ -1062,7 +1182,11 @@ class CheckInViewModel @Inject constructor(
   ) {
     val targetDate = selectedDateState.value
     localState.update {
-      it.copy(draftCustomAnswers = it.draftCustomAnswers + (questionId to answerValue))
+      it.copy(
+        draftCustomAnswers = it.draftCustomAnswers + (questionId to answerValue),
+        explicitSaveBannerMessage = null,
+        hasUnsavedChangesSinceExplicitSave = true,
+      )
     }
     customAnswerSaveJobs.remove(questionId)?.cancel()
     customAnswerSaveJobs[questionId] =
@@ -1192,6 +1316,12 @@ class CheckInViewModel @Inject constructor(
     transform: (CheckIn) -> CheckIn,
   ) {
     val targetDate = selectedDateState.value
+    localState.update {
+      it.copy(
+        explicitSaveBannerMessage = null,
+        hasUnsavedChangesSinceExplicitSave = true,
+      )
+    }
     val currentDraftFreeText = localState.value.draftFreeText
     val snapshotBase =
       lastPersistedCheckIns[targetDate]
@@ -1300,6 +1430,7 @@ class CheckInViewModel @Inject constructor(
   companion object {
     private const val KEY_EXPANDED_SECTIONS = "expanded_tier1b_sections"
     private val SHORT_DATE_FORMATTER = DateTimeFormatter.ofPattern("d MMM")
+    private val SAVE_TIME_FORMATTER = DateTimeFormatter.ofPattern("HH:mm")
     val SUPPORTED_GI_OPTIONS = CheckInOptions.GI_SYMPTOMS
     val SUPPORTED_BLADDER_OPTIONS = CheckInOptions.BLADDER_SYMPTOMS
   }

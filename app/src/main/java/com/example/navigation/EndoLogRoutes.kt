@@ -16,6 +16,9 @@ data object HomeRoute
 data object CheckInRoute
 
 @Serializable
+data object CheckInCalendarRoute
+
+@Serializable
 data object TimelineRoute
 
 @Serializable

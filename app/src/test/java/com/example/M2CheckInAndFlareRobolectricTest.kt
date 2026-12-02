@@ -21,6 +21,7 @@ import java.time.LocalDate
 import java.time.YearMonth
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -155,26 +156,32 @@ class M2CheckInAndFlareRobolectricTest {
 
     composeTestRule.onNodeWithTag("nav_checkin_tab").performClick()
     composeTestRule.waitUntil(timeoutMillis = 10_000) {
-      composeTestRule.onAllNodesWithTag("checkin_calendar_card").fetchSemanticsNodes().isNotEmpty()
+      composeTestRule.onAllNodesWithTag("checkin_window_badge").fetchSemanticsNodes().isNotEmpty()
     }
 
-    // By default Today is selected and the Check-In window is visible
-    composeTestRule.onNodeWithTag("checkin_lazy_column").performScrollToNode(hasTestTag("checkin_window_badge"))
+    // By default Today is selected on Log Details, and Calendar grid is separated onto its own screen
     composeTestRule.onNodeWithTag("checkin_window_badge").assertTextContains("Today")
+    assertTrue(composeTestRule.onAllNodesWithTag("checkin_calendar_card").fetchSemanticsNodes().isEmpty())
+
+    // Open separated Calendar screen
+    composeTestRule.onNodeWithTag("checkin_open_calendar_button").performScrollTo().performClick()
+    composeTestRule.waitUntil(timeoutMillis = 10_000) {
+      composeTestRule.onAllNodesWithTag("checkin_calendar_card").fetchSemanticsNodes().isNotEmpty()
+    }
 
     val today = LocalDate.now()
     val pastDate = today.minusDays(2)
     if (YearMonth.from(pastDate) != YearMonth.from(today)) {
-      composeTestRule.onNodeWithTag("checkin_lazy_column").performScrollToNode(hasTestTag("checkin_calendar_prev_month"))
+      composeTestRule.onNodeWithTag("checkin_calendar_lazy_column").performScrollToNode(hasTestTag("checkin_calendar_prev_month"))
       composeTestRule.onNodeWithTag("checkin_calendar_prev_month").performScrollTo().performClick()
       composeTestRule.waitForIdle()
     }
 
-    composeTestRule.onNodeWithTag("checkin_lazy_column").performScrollToNode(hasTestTag("checkin_calendar_day_$pastDate"))
+    composeTestRule.onNodeWithTag("checkin_calendar_lazy_column").performScrollToNode(hasTestTag("checkin_calendar_day_$pastDate"))
     composeTestRule.onNodeWithTag("checkin_calendar_day_$pastDate").performScrollTo().performClick()
     composeTestRule.waitForIdle()
 
-    composeTestRule.onNodeWithTag("checkin_lazy_column").performScrollToNode(hasTestTag("checkin_window_header"))
+    // Selecting a date returns to Log Details for that selected past date
     composeTestRule.waitUntil(timeoutMillis = 10_000) {
       composeTestRule.onAllNodesWithTag("checkin_window_past_banner").fetchSemanticsNodes().isNotEmpty()
     }
@@ -191,33 +198,48 @@ class M2CheckInAndFlareRobolectricTest {
     composeTestRule.onNodeWithTag("checkin_lazy_column").performScrollToNode(hasTestTag("checkin_good_day_yes"))
     composeTestRule.onNodeWithTag("checkin_good_day_yes").performScrollTo().performClick()
 
+    // Tap explicit Save Check-In button and verify confirmation banner
+    composeTestRule.onNodeWithTag("checkin_lazy_column").performScrollToNode(hasTestTag("checkin_save_button"))
+    composeTestRule.onNodeWithTag("checkin_save_button").performScrollTo().performClick()
+    composeTestRule.waitUntil(timeoutMillis = 10_000) {
+      composeTestRule.onAllNodesWithTag("checkin_save_confirmation_banner").fetchSemanticsNodes().isNotEmpty()
+    }
+    composeTestRule.onNodeWithTag("checkin_save_confirmation_banner")
+      .assertTextContains("All activity saved", substring = true)
+
     composeTestRule.onNodeWithTag("checkin_lazy_column").performScrollToNode(hasTestTag("checkin_status_pill"))
     composeTestRule.waitUntil(timeoutMillis = 10_000) {
       composeTestRule.onAllNodesWithText("Saved").fetchSemanticsNodes().isNotEmpty()
     }
 
-    // Jump back to Today -> shows fresh unlogged today check-in window
-    composeTestRule.onNodeWithTag("checkin_lazy_column").performScrollToNode(hasTestTag("checkin_calendar_today_button"))
+    // Open Calendar and jump back to Today -> shows fresh unlogged today check-in window
+    composeTestRule.onNodeWithTag("checkin_lazy_column").performScrollToNode(hasTestTag("checkin_open_calendar_button"))
+    composeTestRule.onNodeWithTag("checkin_open_calendar_button").performScrollTo().performClick()
+    composeTestRule.waitUntil(timeoutMillis = 10_000) {
+      composeTestRule.onAllNodesWithTag("checkin_calendar_today_button").fetchSemanticsNodes().isNotEmpty()
+    }
     composeTestRule.onNodeWithTag("checkin_calendar_today_button").performScrollTo().performClick()
     composeTestRule.waitForIdle()
-    composeTestRule.onNodeWithTag("checkin_lazy_column").performScrollToNode(hasTestTag("checkin_status_pill"))
     composeTestRule.waitUntil(timeoutMillis = 10_000) {
       composeTestRule.onAllNodesWithText("Not logged yet today").fetchSemanticsNodes().isNotEmpty()
     }
     composeTestRule.onNodeWithTag("checkin_lazy_column").performScrollToNode(hasTestTag("checkin_window_badge"))
     composeTestRule.onNodeWithTag("checkin_window_badge").assertTextContains("Today")
 
-    // Click the past date again -> reviews previously entered old-day data in summary & controls
+    // Open Calendar and click the past date again -> reviews previously entered old-day data in summary & controls
+    composeTestRule.onNodeWithTag("checkin_open_calendar_button").performScrollTo().performClick()
+    composeTestRule.waitUntil(timeoutMillis = 10_000) {
+      composeTestRule.onAllNodesWithTag("checkin_calendar_card").fetchSemanticsNodes().isNotEmpty()
+    }
     if (YearMonth.from(pastDate) != YearMonth.from(today)) {
-      composeTestRule.onNodeWithTag("checkin_lazy_column").performScrollToNode(hasTestTag("checkin_calendar_prev_month"))
+      composeTestRule.onNodeWithTag("checkin_calendar_lazy_column").performScrollToNode(hasTestTag("checkin_calendar_prev_month"))
       composeTestRule.onNodeWithTag("checkin_calendar_prev_month").performScrollTo().performClick()
       composeTestRule.waitForIdle()
     }
-    composeTestRule.onNodeWithTag("checkin_lazy_column").performScrollToNode(hasTestTag("checkin_calendar_day_$pastDate"))
+    composeTestRule.onNodeWithTag("checkin_calendar_lazy_column").performScrollToNode(hasTestTag("checkin_calendar_day_$pastDate"))
     composeTestRule.onNodeWithTag("checkin_calendar_day_$pastDate").performScrollTo().performClick()
     composeTestRule.waitForIdle()
 
-    composeTestRule.onNodeWithTag("checkin_lazy_column").performScrollToNode(hasTestTag("checkin_window_header"))
     composeTestRule.waitUntil(timeoutMillis = 10_000) {
       composeTestRule.onAllNodesWithTag("checkin_selected_day_review_summary").fetchSemanticsNodes().isNotEmpty()
     }

@@ -66,6 +66,8 @@ import com.endolog.core.domain.model.Profile
 import com.endolog.core.domain.model.TopQuestion
 import com.endolog.core.domain.state.VisibilityState
 import com.example.R
+import androidx.compose.runtime.remember
+import com.example.navigation.CheckInCalendarRoute
 import com.example.navigation.CheckInRoute
 import com.example.navigation.DataBackupRoute
 import com.example.navigation.DbDiagnosticsRoute
@@ -79,6 +81,7 @@ import com.example.navigation.TimelineRoute
 import com.example.security.BiometricCapability
 import com.example.security.BiometricLockHelper
 import com.example.BuildConfig
+import com.example.ui.screens.CheckInCalendarScreen
 import com.example.ui.screens.CheckInScreen
 import com.example.ui.screens.DataBackupScreen
 import com.example.ui.screens.DbDiagnosticsScreen
@@ -211,6 +214,7 @@ fun EndoLogApp(
       when {
         isOnboarding -> stringResource(R.string.onboarding_screen_bar_title)
         currentDestination?.hasRoute<CheckInRoute>() == true -> stringResource(R.string.checkin_title)
+        currentDestination?.hasRoute<CheckInCalendarRoute>() == true -> stringResource(R.string.checkin_calendar_title)
         currentDestination?.hasRoute<TimelineRoute>() == true -> stringResource(R.string.timeline_title)
         currentDestination?.hasRoute<InsightsRoute>() == true -> stringResource(R.string.insights_title)
         currentDestination?.hasRoute<ExportRoute>() == true -> stringResource(R.string.export_title)
@@ -573,12 +577,35 @@ private fun EndoLogNavHost(
         onClearTopQuestionFeedback = checkInViewModel::clearTopQuestionFeedback,
         onSaveLifeEventFromOverflow = checkInViewModel::saveLifeEventFromOverflow,
         onClearLifeEventFeedback = checkInViewModel::clearLifeEventFeedback,
-        onSelectDate = checkInViewModel::selectDate,
         onSelectToday = checkInViewModel::selectToday,
+        onOpenCalendar = { navController.navigate(CheckInCalendarRoute) },
+        onSaveCheckIn = checkInViewModel::saveCheckInExplicitly,
+        onBackHome = { navigateToTopLevel(navController, HomeRoute) },
+      )
+    }
+
+    composable<CheckInCalendarRoute> { calendarEntry ->
+      val checkInBackStackEntry =
+        remember(calendarEntry) {
+          runCatching { navController.getBackStackEntry<CheckInRoute>() }.getOrNull()
+        }
+      val checkInViewModel: CheckInViewModel =
+        if (checkInBackStackEntry != null) hiltViewModel(checkInBackStackEntry) else hiltViewModel()
+      val checkInState by checkInViewModel.uiState.collectAsStateWithLifecycle()
+      CheckInCalendarScreen(
+        uiState = checkInState,
+        onSelectDateAndOpenLog = { date ->
+          checkInViewModel.selectDate(date)
+          navController.popBackStack()
+        },
+        onSelectTodayAndOpenLog = {
+          checkInViewModel.selectToday()
+          navController.popBackStack()
+        },
         onPreviousMonth = checkInViewModel::previousMonth,
         onNextMonth = checkInViewModel::nextMonth,
-        onToggleCheckInWindow = checkInViewModel::setCheckInWindowVisible,
-        onBackHome = { navigateToTopLevel(navController, HomeRoute) },
+        onOpenSelectedDayLog = { navController.popBackStack() },
+        onBackToCheckIn = { navController.popBackStack() },
       )
     }
 

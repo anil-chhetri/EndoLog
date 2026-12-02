@@ -23,6 +23,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.BatteryAlert
 import androidx.compose.material.icons.outlined.Bedtime
+import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Healing
 import androidx.compose.material.icons.outlined.MedicalInformation
 import androidx.compose.material.icons.outlined.MoreVert
@@ -36,10 +38,14 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -67,14 +73,15 @@ import com.endolog.core.domain.model.VoiceNote
 import com.example.R
 import com.example.ui.CheckInUiState
 import com.example.ui.Tier1BSection
-import com.example.ui.components.CheckInCalendarCard
 import com.example.ui.components.EndoLogCard
 import com.example.ui.components.EndoLogChip
 import com.example.ui.components.EndoLogExpandableCard
 import com.example.ui.components.EndoLogFilterBar
 import com.example.ui.components.EndoLogFilterOption
 import com.example.ui.components.EndoLogFlareSuggestionBanner
+import com.example.ui.components.EndoLogIconBadge
 import com.example.ui.components.EndoLogPainBar
+import com.example.ui.components.EndoLogPrimaryButton
 import com.example.ui.components.EndoLogScaleSelector
 import com.example.ui.components.EndoLogSecondaryButton
 import com.example.ui.components.EndoLogSectionHeader
@@ -86,6 +93,7 @@ import com.example.ui.components.Tier2CustomQuestionsCard
 import com.example.ui.components.Tier2PromptAndTagsCard
 import com.example.ui.components.Tier2VoiceCaptureCard
 import com.example.ui.components.TopQuestionEditorDialog
+import com.example.ui.theme.EndoLogButtonShape
 import com.example.ui.theme.EndoLogTheme
 import com.example.ui.theme.LocalEndoLogSpacing
 import java.time.LocalDate
@@ -154,11 +162,9 @@ fun CheckInScreen(
   onClearTopQuestionFeedback: () -> Unit = {},
   onSaveLifeEventFromOverflow: (LocalDate, String, LifeEventType, String?, () -> Unit) -> Unit = { _, _, _, _, _ -> },
   onClearLifeEventFeedback: () -> Unit = {},
-  onSelectDate: (LocalDate) -> Unit = {},
   onSelectToday: () -> Unit = {},
-  onPreviousMonth: () -> Unit = {},
-  onNextMonth: () -> Unit = {},
-  onToggleCheckInWindow: (Boolean) -> Unit = {},
+  onOpenCalendar: () -> Unit = {},
+  onSaveCheckIn: () -> Unit = {},
   onBackHome: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
@@ -191,7 +197,6 @@ fun CheckInScreen(
       checkIn?.sleepQuality != null,
       checkIn?.mood != null || checkIn?.anxiety != null || checkIn?.sexualPain != null,
     ).count { it }
-  val showCalendarAndQuickActions = focusFilter == CheckInFocusFilter.ALL
   val showQuickLogSections =
     focusFilter == CheckInFocusFilter.ALL || focusFilter == CheckInFocusFilter.QUICK_LOG
   val showMoreDetailsSections =
@@ -395,10 +400,21 @@ fun CheckInScreen(
               modifier = Modifier.testTag("checkin_progress_label"),
             )
           }
+          val saveStatusText =
+            if (uiState.lastExplicitSaveTimeLabel != null && !uiState.hasUnsavedChangesSinceExplicitSave) {
+              stringResource(R.string.checkin_save_status_saved_at, uiState.lastExplicitSaveTimeLabel)
+            } else {
+              stringResource(R.string.checkin_save_status_pending)
+            }
           Text(
-            text = "${uiState.lastLoggedLabel} · ${stringResource(R.string.checkin_autosave_helper)}",
+            text = "${uiState.lastLoggedLabel} · $saveStatusText",
             style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color =
+              if (uiState.lastExplicitSaveTimeLabel != null && !uiState.hasUnsavedChangesSinceExplicitSave) {
+                MaterialTheme.colorScheme.primary
+              } else {
+                MaterialTheme.colorScheme.onSurfaceVariant
+              },
             modifier = Modifier.testTag("checkin_last_logged_label"),
           )
           checkIn?.overallPain?.let { pain ->
@@ -482,26 +498,30 @@ fun CheckInScreen(
                 color = MaterialTheme.colorScheme.onBackground,
               )
             }
-            TextButton(
-              onClick = { onToggleCheckInWindow(!uiState.isCheckInWindowVisible) },
+            OutlinedButton(
+              onClick = onOpenCalendar,
+              shape = EndoLogButtonShape,
+              contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
               modifier =
                 Modifier
                   .defaultMinSize(minHeight = 48.dp)
                   .minimumInteractiveComponentSize()
-                  .testTag("checkin_window_toggle_button"),
+                  .testTag("checkin_open_calendar_button"),
             ) {
+              Icon(
+                imageVector = Icons.Outlined.CalendarMonth,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
+              )
+              Spacer(modifier = Modifier.width(6.dp))
               Text(
-                text =
-                  stringResource(
-                    if (uiState.isCheckInWindowVisible) R.string.checkin_window_toggle_hide
-                    else R.string.checkin_window_toggle_show,
-                  ),
+                text = stringResource(R.string.checkin_open_calendar_button),
                 style = MaterialTheme.typography.labelMedium,
               )
             }
           }
 
-          if (uiState.isCheckInWindowVisible && !isEditingToday) {
+          if (!isEditingToday) {
             EndoLogCard(
               highlighted = true,
               modifier = Modifier.testTag("checkin_window_past_banner"),
@@ -545,22 +565,6 @@ fun CheckInScreen(
         }
       }
 
-      if (showCalendarAndQuickActions) {
-        item(key = "checkin_calendar") {
-          CheckInCalendarCard(
-            todayDate = uiState.todayDate,
-            selectedDate = uiState.selectedDate,
-            visibleMonth = uiState.visibleMonth,
-            loggedDaysByDate = uiState.loggedDaysByDate,
-            onSelectDate = onSelectDate,
-            onSelectToday = onSelectToday,
-            onPreviousMonth = onPreviousMonth,
-            onNextMonth = onNextMonth,
-          )
-        }
-      }
-
-      if (uiState.isCheckInWindowVisible) {
       if (showQuickLogSections) {
       item(key = "checkin_quick_actions") {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1114,6 +1118,50 @@ fun CheckInScreen(
         )
       }
       }
+
+      item(key = "checkin_save_footer") {
+        val isSavedExplicitly =
+          !uiState.explicitSaveBannerMessage.isNullOrBlank() &&
+            !uiState.hasUnsavedChangesSinceExplicitSave
+        EndoLogCard(
+          isHero = isSavedExplicitly,
+          modifier = Modifier.testTag("checkin_save_card"),
+        ) {
+          Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+          ) {
+            EndoLogIconBadge(icon = Icons.Outlined.CheckCircle)
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+              Text(
+                text = stringResource(R.string.checkin_save_card_title),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+              )
+              Text(
+                text = stringResource(R.string.checkin_save_card_helper),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+              )
+            }
+          }
+
+          if (!uiState.explicitSaveBannerMessage.isNullOrBlank()) {
+            Text(
+              text = uiState.explicitSaveBannerMessage,
+              style = MaterialTheme.typography.bodyMedium,
+              color = MaterialTheme.colorScheme.primary,
+              modifier = Modifier.testTag("checkin_save_confirmation_banner"),
+            )
+          }
+
+          EndoLogPrimaryButton(
+            text = stringResource(R.string.checkin_save_button),
+            onClick = onSaveCheckIn,
+            tag = "checkin_save_button",
+          )
+        }
       }
 
       item(key = "checkin_back_home") {
@@ -1156,7 +1204,7 @@ fun bleedingLabel(level: BleedingLevel): String =
     BleedingLevel.NOT_APPLICABLE -> "Not applicable"
   }
 
-private fun buildSelectedDayReviewSummary(checkIn: CheckIn?): String? {
+internal fun buildSelectedDayReviewSummary(checkIn: CheckIn?): String? {
   if (checkIn == null) return null
   val parts =
     buildList {

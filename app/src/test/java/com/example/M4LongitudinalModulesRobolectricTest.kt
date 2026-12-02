@@ -664,20 +664,27 @@ class M4LongitudinalModulesRobolectricTest {
 
     completeOnboardingAndOpenTimeline()
 
-    // 1. Log a back-dated Check-In for 3 days ago, then jump from Timeline card 'Update log' to edit it
+    // 1. Log a back-dated Check-In for 3 days ago via separated Calendar screen, then jump from Timeline card 'Update log' to edit it
     composeTestRule.onNodeWithTag("nav_checkin_tab").performClick()
     composeTestRule.waitUntil(timeoutMillis = 10_000) {
       composeTestRule.onAllNodesWithTag("checkin_window_badge").fetchSemanticsNodes().isNotEmpty()
     }
+    composeTestRule.onNodeWithTag("checkin_open_calendar_button").performScrollTo().performClick()
+    composeTestRule.waitUntil(timeoutMillis = 10_000) {
+      composeTestRule.onAllNodesWithTag("checkin_calendar_card").fetchSemanticsNodes().isNotEmpty()
+    }
     if (YearMonth.from(threeDaysAgo) != YearMonth.from(today)) {
-      composeTestRule.onNodeWithTag("checkin_lazy_column")
+      composeTestRule.onNodeWithTag("checkin_calendar_lazy_column")
         .performScrollToNode(hasTestTag("checkin_calendar_prev_month"))
       composeTestRule.onNodeWithTag("checkin_calendar_prev_month").performScrollTo().performClick()
       composeTestRule.waitForIdle()
     }
-    composeTestRule.onNodeWithTag("checkin_lazy_column")
+    composeTestRule.onNodeWithTag("checkin_calendar_lazy_column")
       .performScrollToNode(hasTestTag("checkin_calendar_day_$threeDaysAgo"))
     composeTestRule.onNodeWithTag("checkin_calendar_day_$threeDaysAgo").performScrollTo().performClick()
+    composeTestRule.waitUntil(timeoutMillis = 10_000) {
+      composeTestRule.onAllNodesWithTag("checkin_window_past_banner").fetchSemanticsNodes().isNotEmpty()
+    }
     composeTestRule.onNodeWithTag("checkin_lazy_column").performScrollToNode(hasTestTag("checkin_pain_5"))
     composeTestRule.onNodeWithTag("checkin_pain_5").performScrollTo().performClick()
     composeTestRule.onNodeWithTag("checkin_lazy_column").performScrollToNode(hasTestTag("checkin_location_pelvis"))

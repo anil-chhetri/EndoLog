@@ -161,6 +161,17 @@
     <string name="checkin_filter_details">More Details</string>
     <string name="checkin_filter_voice_notes">Notes &amp; Voice</string>
     <string name="checkin_progress_format">Quick Log %1$d/4 · Optional details %2$d/6</string>
+    <string name="checkin_open_calendar_button">Calendar</string>
+    <string name="checkin_calendar_screen_subtitle">Choose any date up to today to review saved logs or fill in missed days.</string>
+    <string name="checkin_calendar_selected_day_heading">Selected date summary</string>
+    <string name="checkin_calendar_empty_summary">No check-in logged for this date yet. Open Check-In below to start logging.</string>
+    <string name="checkin_calendar_open_selected">Open Check-In for %1$s</string>
+    <string name="checkin_calendar_back_to_log">Back to Check-In</string>
+    <string name="checkin_save_card_title">Confirm &amp; Save</string>
+    <string name="checkin_save_card_helper">Tap Save Check-In to finish and confirm all symptoms, notes, and custom answers are saved.</string>
+    <string name="checkin_save_button">Save Check-In</string>
+    <string name="checkin_save_status_saved_at">All activity saved at %1$s</string>
+    <string name="checkin_save_status_pending">Draft auto-saves · Tap Save Check-In below to finish</string>
 
     <!-- Tier 2 Capture & Custom Tracking (M3 T12–T14) -->
     <string name="tier2_section_heading">Notes, Voice &amp; Custom Tracking (optional)</string>
