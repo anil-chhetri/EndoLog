@@ -125,6 +125,7 @@
     <string name="checkin_window_today_badge">Today</string>
     <string name="checkin_window_past_badge">Selected date</string>
     <string name="checkin_window_past_banner">Adding or editing details for %1$s — saves directly to Timeline, Insights &amp; Exports.</string>
+    <string name="checkin_window_past_empty_hint">No entry logged for this date yet — fill in details below.</string>
     <string name="checkin_window_toggle_hide">Hide details</string>
     <string name="checkin_window_toggle_show">Open details</string>
     <string name="checkin_same_as_yesterday">Same as yesterday</string>

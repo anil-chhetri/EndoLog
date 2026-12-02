@@ -339,6 +339,8 @@ private fun CalendarDayCell(
     ) {
       Text(
         text = date.dayOfMonth.toString(),
+        maxLines = 1,
+        softWrap = false,
         style =
           TabularNumberStyle.copy(
             fontSize = 14.sp,

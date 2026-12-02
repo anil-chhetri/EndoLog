@@ -1,7 +1,7 @@
 # ISSUE-003 — Calendar-Based Multi-Day Check-In Logging & Testing Data Entry
 
 - **Severity:** P2 (QA / Testing Data Entry & Historical Check-In Logging)
-- **Status:** In progress — Implementing calendar-first Check-In tab with selectable dates (defaulting to today)
+- **Status:** Resolved — Calendar-first Check-In tab implemented and verified
 - **Blocks Task / Milestone:** T30 / M7 (90-Day Validation & Tester Multi-Day Seed Entry)
 - **Owner:** Android Eng
 
@@ -17,3 +17,26 @@ Adopt Option 1 cleanly across `:core:domain`, `:core:data`, and `:app` (`CheckIn
 - Keep `selectedDate` defaulting to `todayDate` and the Check-In window visible by default so existing quick-log, flare-mode, and red-flag flows remain 1-tap from Home.
 - Disable future dates (`> todayDate`) so Insights, Baseline/Flare math, and Export ranges stay clinically coherent.
 - Flush any pending debounced free-text or custom answers against the previous `selectedDate` before switching dates so rapid calendar tapping never leaks drafts across days.
+
+## Plan
+1. **Domain & Data Streams (`:core:domain`, `:core:data`, DI):**
+   - Add `CalendarDayStatus` & `CheckInCalendarSummarizer` in `CheckInLogic.kt`.
+   - Expose `observeAllCheckIns()` on `ClinicalDataRepository`, `RoomClinicalDataRepository`, and `ObserveAllCheckInsUseCase` (wired in `DomainModule`).
+2. **ViewModel State & Multi-Date Persistence (`CheckInViewModel`):**
+   - Track `selectedDate` (default `todayDate`), `visibleMonth`, `isCheckInWindowVisible` (default `true`), `loggedDaysByDate`, and `selectedCheckIn`.
+   - Switch `selectedCheckIn`, previous-day check-in, voice notes, and custom answers reactively via `flatMapLatest` on `selectedDate`.
+   - Implement `selectDate`, `selectToday`, `previousMonth`, `nextMonth`, `setCheckInWindowVisible`, future-date guard, per-date cache map, and pending draft flushing before switching dates.
+3. **Calendar & Selected-Day Window UI (`CheckInCalendarCard`, `CheckInScreen`, `EndoLogApp`):**
+   - Render `CheckInCalendarCard` with month navigation, `Today` shortcut, Mon–Sun day grid with saved/partial/flare indicators, `48.dp` targets, and `1.3f` font-scale safety.
+   - Show selected-date window header (expand/hide toggle, `Today` jump button) plus an inline review/backfill summary banner when viewing or filling a past date, keeping all Tier 1A, Tier 1B, and Tier 2 controls synced to `selectedDate` for both missed-day entry and old-day review.
+4. **Tests & Full Verification:**
+   - Update unit and Robolectric tests (`M2DomainCheckInAndRedFlagTest`, `CheckInViewModelTest`, `M2CheckInAndFlareRobolectricTest`) covering default Today selection, missed-day backfill, reviewing previously saved old-day entries on calendar click, draft flushing, and future-date guards.
+   - Run `:core:domain:test`, `:core:data:testDebugUnitTest`, `:app:testDebugUnitTest` (offline Robolectric), `checkNoUnauthorizedNetworkDependencies`, `:app:lintDebug`, and `:app:assembleDebug`, then mark issue `Resolved`.
+
+## Resolution & Verification
+- **Implemented:**
+  - `CheckInLogic.kt`, `ClinicalDataRepository.kt`, `CheckInAndRedFlagUseCases.kt`, `RoomClinicalDataRepository.kt`, `DomainModule.kt`: added `CalendarDayStatus`, `CheckInCalendarSummarizer`, and `ObserveAllCheckInsUseCase`.
+  - `CheckInViewModel.kt`: added calendar selection/month navigation (`selectDate`, `selectToday`, `previousMonth`, `nextMonth`, `setCheckInWindowVisible`), `flatMapLatest` per-date reactive streams (`selectedCheckIn`, `previousDayCheckIn`, voice notes, custom answers), per-date cache map, future-date blocking, and automatic pending draft flushing across date switches.
+  - `CheckInCalendarCard.kt`, `CheckInScreen.kt`, `EndoLogApp.kt`, `strings.xml`: built M3 month calendar card with saved/partial/flare day markers and `Today` shortcut, defaulting to Today with Check-In window open; clicking any past date opens/populates the Check-In window with an inline selected-day review summary (or empty-day helper) so users and testers can fill missed days or review/edit historical days directly.
+- **Verified:**
+  - `M2DomainCheckInAndRedFlagTest` (`:core:domain:test`), `:core:data:testDebugUnitTest`, `CheckInViewModelTest` & all 32 `:app:testDebugUnitTest` tests (including `M2CheckInAndFlareRobolectricTest.calendarDateSelection_defaultsToToday_opensClickedDateWindow_andSavesPerDate`), `checkNoUnauthorizedNetworkDependencies`, `:app:lintDebug`, and `:app:assembleDebug` all passed cleanly.

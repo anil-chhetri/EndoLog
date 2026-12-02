@@ -48,6 +48,7 @@ import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import com.endolog.core.domain.checkin.CheckInOptions
 import com.endolog.core.domain.model.BleedingLevel
+import com.endolog.core.domain.model.CheckIn
 import com.endolog.core.domain.model.CheckInSource
 import com.endolog.core.domain.model.CustomAnswerType
 import com.endolog.core.domain.model.FunctionImpact
@@ -354,6 +355,15 @@ fun CheckInScreen(
         }
       }
 
+      if (uiState.shouldSuggestFlareMode) {
+        item(key = "checkin_flare_suggestion") {
+          EndoLogFlareSuggestionBanner(
+            onEnableFlareMode = onEnableFlareMode,
+            onDismissSuggestion = onDismissFlareSuggestion,
+          )
+        }
+      }
+
       item(key = "checkin_calendar") {
         CheckInCalendarCard(
           todayDate = uiState.todayDate,
@@ -444,21 +454,21 @@ fun CheckInScreen(
                   )
                 }
               }
+              val reviewSummary = buildSelectedDayReviewSummary(checkIn)
+              Text(
+                text =
+                  reviewSummary
+                    ?: stringResource(R.string.checkin_window_past_empty_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                modifier = Modifier.testTag("checkin_selected_day_review_summary"),
+              )
             }
           }
         }
       }
 
       if (uiState.isCheckInWindowVisible) {
-        if (uiState.shouldSuggestFlareMode) {
-          item(key = "checkin_flare_suggestion") {
-            EndoLogFlareSuggestionBanner(
-              onEnableFlareMode = onEnableFlareMode,
-              onDismissSuggestion = onDismissFlareSuggestion,
-            )
-          }
-        }
-
       item(key = "checkin_quick_actions") {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
           Row(
@@ -1040,6 +1050,26 @@ fun bleedingLabel(level: BleedingLevel): String =
     BleedingLevel.AFTER_SEX -> "After sex"
     BleedingLevel.NOT_APPLICABLE -> "Not applicable"
   }
+
+private fun buildSelectedDayReviewSummary(checkIn: CheckIn?): String? {
+  if (checkIn == null) return null
+  val parts =
+    buildList {
+      checkIn.overallPain?.let { add("Pain $it/10") }
+      checkIn.goodDay?.let { add(if (it) "Good day" else "Tough day") }
+      checkIn.functionImpact?.let { add(functionImpactLabel(it)) }
+      if (checkIn.painLocations.isNotEmpty()) {
+        add(checkIn.painLocations.joinToString(", "))
+      }
+      checkIn.fatigue?.let { add("Fatigue $it/10") }
+      checkIn.bleeding?.let { add("Bleeding: ${bleedingLabel(it)}") }
+      checkIn.freeTextNote?.takeIf { it.isNotBlank() }?.let { note ->
+        val preview = if (note.length > 60) "${note.take(57)}..." else note
+        add("Note: $preview")
+      }
+    }
+  return parts.takeIf { it.isNotEmpty() }?.joinToString(" · ")
+}
 
 private fun String.toTagSuffix(): String =
   lowercase().replace("[^a-z0-9]+".toRegex(), "_").trim('_')
