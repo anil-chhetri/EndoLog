@@ -59,3 +59,12 @@ dependencies {
   testImplementation(libs.kotlinx.coroutines.test)
   testImplementation(libs.robolectric)
 }
+
+tasks.matching { it.name == "mergeDebugUnitTestAssets" }.configureEach {
+  dependsOn("kspDebugKotlin")
+}
+
+tasks.matching { it.name == "mergeReleaseUnitTestAssets" }.configureEach {
+  dependsOn("kspReleaseKotlin")
+}
+
